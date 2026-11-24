@@ -24,6 +24,7 @@ import {
   CONF_ROOM_OFF,
   CONF_ROOM_ON,
   CONF_STOP,
+  CONF_TEMPERATURE,
   CONF_TEMPLATE,
   CONF_TILT,
   CONF_TILT_ENABLED,
@@ -33,6 +34,8 @@ import {
   TEMPLATE_COVER,
   TEMPLATE_MANUAL,
   TEMPLATE_ROOM,
+  TEMPERATURE_ACTIVE,
+  TEMPERATURE_PASSIVE,
   TIME_COVER_ADVANCED_PARAMS,
   TIME_COVER_GENERAL_PARAMS,
 } from "./const";
@@ -74,6 +77,7 @@ interface DynaliteEditAreaInputs {
   tilt: string;
   fade: string;
   nodefault: boolean;
+  temperature: string;
   advanced: boolean;
   room_on: string;
   room_off: string;
@@ -147,6 +151,7 @@ export class DynaliteEditArea extends DynaliteInputElement<DynaliteEditAreaInput
         tilt: areaData.tilt || "",
         fade: areaData.fade || "",
         nodefault: areaData.nodefault || false,
+        temperature: areaData.temperature || "",
         advanced: enumeratedTemplates.some(
           ([_template, param]) => areaData[param] && !TIME_COVER_GENERAL_PARAMS.includes(param),
         ),
@@ -202,6 +207,7 @@ export class DynaliteEditArea extends DynaliteInputElement<DynaliteEditAreaInput
                   : nothing
               }
               ${this.genInputElement(CONF_FADE)} ${this.genInputElement(CONF_NODEFAULT)}
+              ${this.genInputElement(CONF_TEMPERATURE)}
               <h2>Area Specific Presets</h2>
               <dynalite-preset-table
                 .hass=${this.hass}
@@ -310,6 +316,7 @@ export class DynaliteEditArea extends DynaliteInputElement<DynaliteEditAreaInput
     tilt: "",
     fade: "",
     nodefault: false,
+    temperature: "",
     advanced: false,
     room_on: "",
     room_off: "",
@@ -352,6 +359,14 @@ export class DynaliteEditArea extends DynaliteInputElement<DynaliteEditAreaInput
     nodefault: DynaliteBooleanInput(CONF_NODEFAULT)
       .heading("Ignore Default Presets")
       .desc("Do not use the globally configured presets"),
+    temperature: DynaliteSelectInput(CONF_TEMPERATURE)
+      .heading("Temperature Sensor")
+      .desc("Passive: only use the reports panels send. Active: also ask every 5 minutes")
+      .selection([
+        ["", "Off"],
+        [TEMPERATURE_PASSIVE, "Passive"],
+        [TEMPERATURE_ACTIVE, "Active"],
+      ]),
     advanced: DynaliteBooleanInput(CONF_ADVANCED)
       .heading("Area-specific Behaviors")
       .desc("Advanced only"),

@@ -47,6 +47,8 @@ export const TEMPLATE_COVER = "Blind or Cover";
 // Temperature defaults of the Dynalite library (device code 0xFD, state type 0x12)
 export const DEFAULT_TEMPERATURE_DEVICE_CODE = 253;
 export const DEFAULT_TEMPERATURE_STATE_TYPE = 18;
+export const TEMPERATURE_ACTIVE = "active";
+export const TEMPERATURE_PASSIVE = "passive";
 export const TYPE_BOOLEAN = "boolean";
 export const TYPE_NUMBER = "number";
 export const TYPE_SELECT = "select";
@@ -54,7 +56,13 @@ export const TYPE_SELECT = "select";
 export const WS_GET_CONFIG = "dynalite/get-config";
 export const WS_SAVE_CONFIG = "dynalite/save-config";
 // Conf items relevant to templates and generally
-export const AREA_GENERAL_PARAMS = [CONF_NAME, CONF_TEMPLATE, CONF_FADE, CONF_NODEFAULT];
+export const AREA_GENERAL_PARAMS = [
+  CONF_NAME,
+  CONF_TEMPLATE,
+  CONF_FADE,
+  CONF_NODEFAULT,
+  CONF_TEMPERATURE,
+];
 export const ROOM_PARAMS = [CONF_ROOM_ON, CONF_ROOM_OFF];
 export const TIME_COVER_GENERAL_PARAMS = [CONF_DURATION, CONF_TILT, CONF_CLASS];
 export const TIME_COVER_ADVANCED_PARAMS = TIME_COVER_GENERAL_PARAMS.concat([
