@@ -24,6 +24,7 @@ export interface DynaliteAreaData {
   temperature?: string;
   channel?: Record<string, DynaliteChannelData>;
   preset?: Record<string, DynalitePresetData>;
+  preset_select?: boolean;
   room_on?: string;
   room_off?: string;
   open?: string;

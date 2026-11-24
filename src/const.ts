@@ -26,9 +26,11 @@ export const CONF_OVERRIDE_TEMPLATES = "overrideTemplates";
 export const CONF_PANEL = "panel";
 export const CONF_PORT = "port";
 export const CONF_PRESET = "preset";
+export const CONF_PRESET_SELECT = "preset_select";
 export const CONF_ROOM = "room";
 export const CONF_ROOM_OFF = "room_off";
 export const CONF_ROOM_ON = "room_on";
+export const CONF_SELECT = "select";
 export const CONF_STATE_TYPE = "state_type";
 export const CONF_STOP = "stop";
 export const CONF_SWITCH = "switch";
@@ -41,9 +43,21 @@ export const CONF_TYPE = "type";
 export const EVENT_CONFIG_CHANGED = "value-changed";
 export const EVENT_DIALOG_CLOSED = "dialog-closed";
 export const EVENT_SHOW_DIALOG = "show-dialog";
-export const TEMPLATE_MANUAL = "Manual";
-export const TEMPLATE_ROOM = "On/Off Switch";
-export const TEMPLATE_COVER = "Blind or Cover";
+export const TEMPLATE_LIGHT = "Lighting";
+export const TEMPLATE_ROOM = "Generic: On/Off";
+export const TEMPLATE_SELECT = "Generic: Select";
+export const TEMPLATE_COVER = "Cover";
+export const TEMPLATE_MANUAL = "Manual (legacy)";
+// Area behaviors in menu order: [template, label]; "" is manual
+export const TEMPLATE_CHOICES: [string, string][] = [
+  [CONF_LIGHT, TEMPLATE_LIGHT],
+  [CONF_ROOM, TEMPLATE_ROOM],
+  [CONF_SELECT, TEMPLATE_SELECT],
+  [CONF_TIME_COVER, TEMPLATE_COVER],
+  ["", TEMPLATE_MANUAL],
+];
+// Templates turned on and off by two presets
+export const ROOM_TEMPLATES = [CONF_ROOM, CONF_LIGHT];
 // Temperature defaults of the Dynalite library (device code 0xFD, state type 0x12)
 export const DEFAULT_TEMPERATURE_DEVICE_CODE = 253;
 export const DEFAULT_TEMPERATURE_STATE_TYPE = 18;

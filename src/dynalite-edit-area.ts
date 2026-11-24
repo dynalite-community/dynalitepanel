@@ -16,11 +16,13 @@ import {
   CONF_DURATION,
   CONF_DYNET_ID,
   CONF_FADE,
+  CONF_LIGHT,
   CONF_NAME,
   CONF_NODEFAULT,
   CONF_OPEN,
   CONF_PRESET,
-  CONF_ROOM,
+  CONF_PRESET_SELECT,
+  ROOM_TEMPLATES,
   CONF_ROOM_OFF,
   CONF_ROOM_ON,
   CONF_STOP,
@@ -31,9 +33,7 @@ import {
   CONF_TIME_COVER,
   EVENT_CONFIG_CHANGED,
   ROOM_PARAMS,
-  TEMPLATE_COVER,
-  TEMPLATE_MANUAL,
-  TEMPLATE_ROOM,
+  TEMPLATE_CHOICES,
   TEMPERATURE_ACTIVE,
   TEMPERATURE_PASSIVE,
   TIME_COVER_ADVANCED_PARAMS,
@@ -78,6 +78,7 @@ interface DynaliteEditAreaInputs {
   fade: string;
   nodefault: boolean;
   temperature: string;
+  preset_select: boolean;
   advanced: boolean;
   room_on: string;
   room_off: string;
@@ -152,6 +153,7 @@ export class DynaliteEditArea extends DynaliteInputElement<DynaliteEditAreaInput
         fade: areaData.fade || "",
         nodefault: areaData.nodefault || false,
         temperature: areaData.temperature || "",
+        preset_select: areaData.preset_select || false,
         advanced: enumeratedTemplates.some(
           ([_template, param]) => areaData[param] && !TIME_COVER_GENERAL_PARAMS.includes(param),
         ),
@@ -206,6 +208,11 @@ export class DynaliteEditArea extends DynaliteInputElement<DynaliteEditAreaInput
                     `
                   : nothing
               }
+              ${
+                this.result.template === CONF_LIGHT
+                  ? this.genInputElement(CONF_PRESET_SELECT)
+                  : nothing
+              }
               ${this.genInputElement(CONF_FADE)} ${this.genInputElement(CONF_NODEFAULT)}
               ${this.genInputElement(CONF_TEMPERATURE)}
               <h2>Area Specific Presets</h2>
@@ -231,12 +238,13 @@ export class DynaliteEditArea extends DynaliteInputElement<DynaliteEditAreaInput
                 @dynalite-table=${this._onDynaliteTableEvent}
               ></dynalite-channel-table>
               ${
-                this.result.template
+                ROOM_TEMPLATES.includes(this.result.template) ||
+                this.result.template === CONF_TIME_COVER
                   ? html`<h2>Area Specific Behavior</h2>
                       ${this.genInputElement(CONF_ADVANCED)}
                       ${
                         this.result.advanced
-                          ? this.result.template === CONF_ROOM
+                          ? ROOM_TEMPLATES.includes(this.result.template)
                             ? html`${this.genInputElement(CONF_ROOM_ON)}
                               ${this.genInputElement(CONF_ROOM_OFF)}`
                             : this.result.template === CONF_TIME_COVER
@@ -277,8 +285,9 @@ export class DynaliteEditArea extends DynaliteInputElement<DynaliteEditAreaInput
     AREA_GENERAL_PARAMS.forEach((param) => {
       if (this.result[param]) res[param] = this.result[param];
     });
+    if (this.result.template === CONF_LIGHT && this.result.preset_select) res.preset_select = true;
     if (this.result.template) {
-      if (this.result.template === CONF_ROOM && this.result.advanced) {
+      if (ROOM_TEMPLATES.includes(this.result.template) && this.result.advanced) {
         ROOM_PARAMS.forEach((param) => {
           if (this.result[param]) res[param] = this.result[param];
         });
@@ -317,6 +326,7 @@ export class DynaliteEditArea extends DynaliteInputElement<DynaliteEditAreaInput
     fade: "",
     nodefault: false,
     temperature: "",
+    preset_select: false,
     advanced: false,
     room_on: "",
     room_off: "",
@@ -338,11 +348,7 @@ export class DynaliteEditArea extends DynaliteInputElement<DynaliteEditAreaInput
     template: DynaliteSelectInput(CONF_TEMPLATE)
       .heading("Area Behavior")
       .desc("Configure specific area behaviors")
-      .selection([
-        [CONF_ROOM, TEMPLATE_ROOM],
-        [CONF_TIME_COVER, TEMPLATE_COVER],
-        ["", TEMPLATE_MANUAL],
-      ]),
+      .selection(TEMPLATE_CHOICES),
     class: DynaliteSelectInput(CONF_CLASS).heading("Type").desc("Blind type"),
     duration: DynaliteDurationInput(CONF_DURATION)
       .heading("Open/Close Duration")
@@ -356,6 +362,9 @@ export class DynaliteEditArea extends DynaliteInputElement<DynaliteEditAreaInput
     fade: DynaliteFadeInput(CONF_FADE)
       .heading("Fade Time")
       .desc("Default fade for this area (seconds)"),
+    preset_select: DynaliteBooleanInput(CONF_PRESET_SELECT)
+      .heading("Preset Control")
+      .desc("Also add a control to pick any of the area's presets (e.g. a dimmer level)"),
     nodefault: DynaliteBooleanInput(CONF_NODEFAULT)
       .heading("Ignore Default Presets")
       .desc("Do not use the globally configured presets"),
