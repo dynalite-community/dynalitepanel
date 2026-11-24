@@ -9,7 +9,7 @@ import type {
   DataTableRowData,
 } from "@ha/components/data-table/ha-data-table";
 import { navigate } from "@ha/common/navigate";
-import { CONF_DYNET_ID, ROUTE_EDIT, TEMPLATE_COVER, TEMPLATE_MANUAL, TEMPLATE_ROOM } from "./const";
+import { CONF_DYNET_ID, ROUTE_EDIT, TEMPLATE_CHOICES, TEMPLATE_MANUAL } from "./const";
 import type { Dynalite, DynaliteAreaRowInfo } from "./common";
 import { panelTabs, dynaliteRoute } from "./common";
 import "@ha/layouts/hass-tabs-subpage";
@@ -103,7 +103,7 @@ export class DynaliteAreas extends LitElement {
 
   private _calculateData(): DataTableRowData[] {
     function calcSingleArea(areaNum: string, areaConfig: any): DynaliteAreaRowInfo {
-      const templateNames = { room: TEMPLATE_ROOM, time_cover: TEMPLATE_COVER };
+      const templateNames = Object.fromEntries(TEMPLATE_CHOICES);
       return {
         name: areaConfig.name,
         dynetId: areaNum,
