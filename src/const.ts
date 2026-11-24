@@ -28,6 +28,7 @@ export const CONF_ROOM_OFF = "room_off";
 export const CONF_ROOM_ON = "room_on";
 export const CONF_STOP = "stop";
 export const CONF_SWITCH = "switch";
+export const CONF_TEMPERATURE = "temperature";
 export const CONF_TEMPLATE = "template";
 export const CONF_TILT = "tilt";
 export const CONF_TILT_ENABLED = "tiltEnabled";
@@ -39,6 +40,8 @@ export const EVENT_SHOW_DIALOG = "show-dialog";
 export const TEMPLATE_MANUAL = "Manual";
 export const TEMPLATE_ROOM = "On/Off Switch";
 export const TEMPLATE_COVER = "Blind or Cover";
+export const TEMPERATURE_ACTIVE = "active";
+export const TEMPERATURE_PASSIVE = "passive";
 export const TYPE_BOOLEAN = "boolean";
 export const TYPE_NUMBER = "number";
 export const TYPE_SELECT = "select";
@@ -46,7 +49,13 @@ export const TYPE_SELECT = "select";
 export const WS_GET_CONFIG = "dynalite/get-config";
 export const WS_SAVE_CONFIG = "dynalite/save-config";
 // Conf items relevant to templates and generally
-export const AREA_GENERAL_PARAMS = [CONF_NAME, CONF_TEMPLATE, CONF_FADE, CONF_NODEFAULT];
+export const AREA_GENERAL_PARAMS = [
+  CONF_NAME,
+  CONF_TEMPLATE,
+  CONF_FADE,
+  CONF_NODEFAULT,
+  CONF_TEMPERATURE,
+];
 export const ROOM_PARAMS = [CONF_ROOM_ON, CONF_ROOM_OFF];
 export const TIME_COVER_GENERAL_PARAMS = [CONF_DURATION, CONF_TILT, CONF_CLASS];
 export const TIME_COVER_ADVANCED_PARAMS = TIME_COVER_GENERAL_PARAMS.concat([
