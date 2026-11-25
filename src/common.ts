@@ -25,6 +25,7 @@ export interface DynaliteAreaData {
   channel?: Record<string, DynaliteChannelData>;
   preset?: Record<string, DynalitePresetData>;
   preset_select?: boolean;
+  preset_scenes?: boolean;
   room_on?: string;
   room_off?: string;
   open?: string;
