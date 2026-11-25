@@ -21,6 +21,7 @@ import {
   CONF_NODEFAULT,
   CONF_OPEN,
   CONF_PRESET,
+  CONF_PRESET_SCENES,
   CONF_PRESET_SELECT,
   ROOM_TEMPLATES,
   CONF_ROOM_OFF,
@@ -79,6 +80,7 @@ interface DynaliteEditAreaInputs {
   nodefault: boolean;
   temperature: string;
   preset_select: boolean;
+  preset_scenes: boolean;
   advanced: boolean;
   room_on: string;
   room_off: string;
@@ -154,6 +156,8 @@ export class DynaliteEditArea extends DynaliteInputElement<DynaliteEditAreaInput
         nodefault: areaData.nodefault || false,
         temperature: areaData.temperature || "",
         preset_select: areaData.preset_select || false,
+        // on unless turned off
+        preset_scenes: areaData.preset_scenes !== false,
         advanced: enumeratedTemplates.some(
           ([_template, param]) => areaData[param] && !TIME_COVER_GENERAL_PARAMS.includes(param),
         ),
@@ -210,7 +214,8 @@ export class DynaliteEditArea extends DynaliteInputElement<DynaliteEditAreaInput
               }
               ${
                 this.result.template === CONF_LIGHT
-                  ? this.genInputElement(CONF_PRESET_SELECT)
+                  ? html`${this.genInputElement(CONF_PRESET_SELECT)}
+                    ${this.genInputElement(CONF_PRESET_SCENES)}`
                   : nothing
               }
               ${this.genInputElement(CONF_FADE)} ${this.genInputElement(CONF_NODEFAULT)}
@@ -286,6 +291,8 @@ export class DynaliteEditArea extends DynaliteInputElement<DynaliteEditAreaInput
       if (this.result[param]) res[param] = this.result[param];
     });
     if (this.result.template === CONF_LIGHT && this.result.preset_select) res.preset_select = true;
+    if (this.result.template === CONF_LIGHT && !this.result.preset_scenes)
+      res.preset_scenes = false;
     if (this.result.template) {
       if (ROOM_TEMPLATES.includes(this.result.template) && this.result.advanced) {
         ROOM_PARAMS.forEach((param) => {
@@ -327,6 +334,7 @@ export class DynaliteEditArea extends DynaliteInputElement<DynaliteEditAreaInput
     nodefault: false,
     temperature: "",
     preset_select: false,
+    preset_scenes: true,
     advanced: false,
     room_on: "",
     room_off: "",
@@ -365,6 +373,9 @@ export class DynaliteEditArea extends DynaliteInputElement<DynaliteEditAreaInput
     preset_select: DynaliteBooleanInput(CONF_PRESET_SELECT)
       .heading("Preset Control")
       .desc("Also add a control to pick any of the area's presets (e.g. a dimmer level)"),
+    preset_scenes: DynaliteBooleanInput(CONF_PRESET_SCENES)
+      .heading("Preset Scenes")
+      .desc("Add a scene for each named preset other than on and off, e.g. for voice"),
     nodefault: DynaliteBooleanInput(CONF_NODEFAULT)
       .heading("Ignore Default Presets")
       .desc("Do not use the globally configured presets"),

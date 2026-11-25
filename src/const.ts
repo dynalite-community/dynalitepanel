@@ -26,6 +26,7 @@ export const CONF_OVERRIDE_TEMPLATES = "overrideTemplates";
 export const CONF_PANEL = "panel";
 export const CONF_PORT = "port";
 export const CONF_PRESET = "preset";
+export const CONF_PRESET_SCENES = "preset_scenes";
 export const CONF_PRESET_SELECT = "preset_select";
 export const CONF_ROOM = "room";
 export const CONF_ROOM_OFF = "room_off";
