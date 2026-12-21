@@ -59,6 +59,7 @@ export class DynaliteAreas extends LitElement {
     const columns: DataTableColumnContainer = {
       dynetId: {
         title: "Area Number",
+        main: true,
         sortable: true,
         hidden: false,
         filterable: false,

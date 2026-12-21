@@ -106,6 +106,9 @@ export class DynaliteGlobalSettings extends DynaliteInputElement<DynaliteGlobalS
 
   @state() private _presets: Record<string, DynalitePresetData> = {};
 
+  // decided once on load, so clearing a field while editing doesn't collapse the panel
+  private _advancedExpanded = false;
+
   @queryAll("dynalite-input") _inputElements?: DynaliteInput[];
 
   protected willUpdate(_changedProperties: Map<string | number | symbol, unknown>): void {
@@ -157,6 +160,11 @@ export class DynaliteGlobalSettings extends DynaliteInputElement<DynaliteGlobalS
         this.result.tiltEnabled = true;
         this.result.tilt = this.dynalite.config.template!.time_cover!.tilt!;
       }
+      this._advancedExpanded =
+        this.result.overridePresets ||
+        this.result.overrideTemplates ||
+        this.result.device_code !== "" ||
+        this.result.state_type !== "";
       this._hasInitialized = true;
     }
   }
@@ -195,12 +203,7 @@ export class DynaliteGlobalSettings extends DynaliteInputElement<DynaliteGlobalS
                 outlined
                 header="Advanced settings"
                 secondary="Not needed for most systems"
-                .expanded=${
-                  this.result.overridePresets ||
-                  this.result.overrideTemplates ||
-                  this.result.device_code !== "" ||
-                  this.result.state_type !== ""
-                }
+                .expanded=${this._advancedExpanded}
               >
                 ${this.result.overridePresets ? html` <h2>Default Presets</h2>` : nothing}
                 ${this.genInputElement(CONF_OVERRIDE_PRESETS)}

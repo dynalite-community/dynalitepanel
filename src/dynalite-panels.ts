@@ -60,6 +60,7 @@ export class DynalitePanels extends LitElement {
     const columns: DataTableColumnContainer = {
       boxNumber: {
         title: "Box Number",
+        main: true,
         sortable: true,
         hidden: false,
         filterable: false,

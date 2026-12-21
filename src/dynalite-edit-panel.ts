@@ -29,7 +29,7 @@ interface DynaliteEditPanelInputs {
 
 // "07" and "7" are the same box - always key panels by the plain integer string
 function canonicalBox(value: string): string {
-  return String(parseInt(value, 10));
+  return /^\d+$/.test(value.trim()) ? String(parseInt(value, 10)) : value;
 }
 
 @customElement("dynalite-edit-panel")
@@ -60,9 +60,6 @@ export class DynaliteEditPanel extends DynaliteInputElement<DynaliteEditPanelInp
       const panels = dynaliteGetPanels(this.dynalite.config);
       this._isNew = !(this.boxNumber && this.boxNumber in panels);
       const panelData: DynalitePanelData = this._isNew ? {} : panels[this.boxNumber!];
-      this.excluded = {
-        boxNumber: Object.keys(panels).filter((box) => this._isNew || box !== this.boxNumber),
-      };
       this.result = {
         boxNumber: this._isNew ? "" : this.boxNumber!,
         name: panelData.name || "",
@@ -70,8 +67,16 @@ export class DynaliteEditPanel extends DynaliteInputElement<DynaliteEditPanelInp
       this.hasElementChanged = false;
       this._hasInitialized = true;
     }
+    // compare by integer value, so "012" shows "Already exists" when box 12 is taken
+    const taken = Object.keys(dynaliteGetPanels(this.dynalite.config)).filter(
+      (box) => this._isNew || box !== this.boxNumber,
+    );
+    const typed = this.result.boxNumber.trim();
+    this.excluded = {
+      boxNumber: typed && taken.includes(canonicalBox(typed)) ? [...taken, typed] : taken,
+    };
     this.placeholders = {
-      name: this.result.boxNumber ? `Panel ${this.result.boxNumber}` : "",
+      name: typed ? `Panel ${canonicalBox(typed)}` : "",
     };
   }
 
@@ -82,8 +87,7 @@ export class DynaliteEditPanel extends DynaliteInputElement<DynaliteEditPanelInp
     const canSave =
       this.hasElementChanged &&
       this._inputElements?.length &&
-      Array.from(this._inputElements).every((elem) => elem.isValid()) &&
-      !this._boxTaken();
+      Array.from(this._inputElements).every((elem) => elem.isValid());
 
     return html`
       <hass-tabs-subpage .hass=${this.hass} .tabs=${panelTabs} .route=${this.route}
@@ -112,13 +116,6 @@ export class DynaliteEditPanel extends DynaliteInputElement<DynaliteEditPanelInp
         </div>
       </hass-tabs-subpage>
     `;
-  }
-
-  // catches equivalent spellings (e.g. "07") that the excluded list does not
-  private _boxTaken(): boolean {
-    if (!this.result.boxNumber) return false;
-    const box = canonicalBox(this.result.boxNumber);
-    return box !== this.boxNumber && box in dynaliteGetPanels(this.dynalite.config);
   }
 
   private _save() {
