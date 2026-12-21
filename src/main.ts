@@ -3,6 +3,7 @@ import { customElement, property, state } from "lit/decorators";
 import { makeDialogManager } from "../homeassistant-frontend/src/dialogs/make-dialog-manager";
 import { HomeAssistant, Route } from "../homeassistant-frontend/src/types";
 import { ProvideHassLitMixin } from "../homeassistant-frontend/src/mixins/provide-hass-lit-mixin";
+import { showAlertDialog } from "../homeassistant-frontend/src/dialogs/generic/show-dialog-box";
 import {
   CONF_ACTIVE_OFF,
   EVENT_CONFIG_CHANGED,
@@ -121,11 +122,24 @@ class DynalitePanel extends ProvideHassLitMixin(LitElement) {
       this._activeEntry
     );
     if (shouldSave) {
-      await this.hass.connection.sendMessagePromise({
-        type: WS_SAVE_CONFIG,
-        entry_id: this._activeEntry,
-        config: this.dynalite.config,
-      });
+      let error: string | undefined;
+      try {
+        const resp: { error?: boolean } | null = await this.hass.connection.sendMessagePromise({
+          type: WS_SAVE_CONFIG,
+          entry_id: this._activeEntry,
+          config: this.dynalite.config,
+        });
+        if (resp?.error) error = "the Dynalite gateway no longer exists";
+      } catch (err: any) {
+        error = err?.message || String(err);
+      }
+      if (error) {
+        showAlertDialog(this, {
+          title: "Changes not saved",
+          text: `Home Assistant rejected the changes: ${error}. Reload the page to see the saved configuration.`,
+          warning: true,
+        });
+      }
     }
   }
 }
