@@ -12,7 +12,8 @@ It's built against a pinned copy of the Home Assistant frontend (the
 
 ## Development
 
-You need Node 16 (see `.nvmrc`) and Python 3.10 or later.
+You need Node 24 (see `.nvmrc`), pnpm (`corepack enable pnpm`) and Python 3.10 or
+later.
 
 ```sh
 git clone --recurse-submodules https://github.com/dynalite-community/dynalitepanel.git
@@ -24,8 +25,8 @@ script/bootstrap        # installs the JavaScript dependencies
 Checks (CI runs the same ones on every pull request):
 
 ```sh
-node homeassistant-frontend/.yarn/releases/yarn-3.2.0.cjs run lint
-./node_modules/.bin/lit-analyzer "./src/**/*.ts"
+pnpm exec gulp gen-icons-json gen-translations-metadata   # once, for tsc
+pnpm run lint           # ESLint, Prettier, TypeScript and lit-analyzer
 ```
 
 Build the panel into `dynalite_panel/`, then the Python package into `dist/`:

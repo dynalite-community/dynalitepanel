@@ -1,32 +1,42 @@
-import { html, LitElement, TemplateResult } from "lit";
-import { customElement, property, query } from "lit/decorators";
+import type { TemplateResult } from "lit";
+import { html, LitElement } from "lit";
+import { customElement, property, query, state } from "lit/decorators";
 import { ifDefined } from "lit/directives/if-defined";
-import type { HaSwitch } from "../homeassistant-frontend/src/components/ha-switch";
+import type { HaInput, InputType } from "@ha/components/input/ha-input";
+import type { HaSelectSelectEvent } from "@ha/components/ha-select";
+import type { HaSwitch } from "@ha/components/ha-switch";
 import { TYPE_BOOLEAN, TYPE_NUMBER, TYPE_SELECT } from "./const";
 import type { DynaliteInputSettings } from "./dynalite-input-settings";
-import "@material/mwc-list/mwc-list-item";
-import "../homeassistant-frontend/src/components/ha-settings-row";
-import "../homeassistant-frontend/src/components/ha-textfield";
-import "../homeassistant-frontend/src/components/ha-switch";
-import "../homeassistant-frontend/src/components/ha-select";
+import "@ha/components/ha-settings-row";
+import "@ha/components/input/ha-input";
+import "@ha/components/ha-switch";
+import "@ha/components/ha-select";
+
+// ha-select shows no label for an empty value, so an option whose value is ""
+// (such as the Manual area behavior) uses this in the select instead
+const EMPTY_OPTION = "__empty__";
 
 @customElement("dynalite-input")
 export class DynaliteInput extends LitElement {
   @property({ attribute: false }) public settings!: DynaliteInputSettings;
 
-  @property() public value?: string | boolean;
+  @property({ attribute: false }) public value?: string | boolean;
 
-  @property({ type: Boolean }) public disabled?;
+  @property({ type: Boolean }) public disabled = false;
 
   @property({ attribute: false }) public excluded?: string[];
 
   @property() public helper?: string;
 
-  @query("#my-textfield") myTextField;
+  @query("ha-input") private _input?: HaInput;
 
-  boundValidityTransform = this._validityTransform.bind(this);
+  // Validation message for a value that isn't valid, or undefined
+  @state() private _error?: string;
 
-  protected render(): TemplateResult | void {
+  // A field the user hasn't typed in yet doesn't show "Required"
+  @state() private _touched = false;
+
+  protected render(): TemplateResult {
     const value =
       this.settings.suffixVal !== "%" || !this.value
         ? this.value
@@ -35,122 +45,127 @@ export class DynaliteInput extends LitElement {
       <ha-settings-row>
         <span slot="heading" data-for=${this.settings.nameVal}> ${this.settings.headingVal} </span>
         <span slot="description" data-for=${this.settings.nameVal}> ${this.settings.descVal} </span>
-        ${!this.settings.typeVal || this.settings.typeVal === TYPE_NUMBER
-          ? html`
-              <ha-textfield
-                id="my-textfield"
-                name=${this.settings.nameVal}
-                value=${ifDefined(value)}
-                type=${ifDefined(this.settings.typeVal)}
-                ?required=${this.settings.requiredVal}
-                ?disabled=${this.disabled}
-                min=${ifDefined(this.settings.minVal)}
-                max=${ifDefined(this.settings.maxVal)}
-                step=${ifDefined(this.settings.stepVal)}
-                helper=${ifDefined(this.helper)}
-                autoValidate
-                validateOnInitialRender
-                .validityTransform=${this.boundValidityTransform}
-                suffix=${ifDefined(this.settings.suffixVal)}
-                @input=${this._handleTextChange}
-                @wheel=${this._onWheel}
-              ></ha-textfield>
-            `
-          : this.settings.typeVal === TYPE_BOOLEAN
-          ? html`
-              <ha-switch
-                .preference=${this.settings.nameVal}
-                ?checked=${value}
-                ?disabled=${this.disabled}
-                @change=${this._handleBoolChange}
-                haptic
-              >
-              </ha-switch>
-            `
-          : this.settings.typeVal === TYPE_SELECT
-          ? html`
-              <ha-select
-                name=${this.settings.nameVal}
-                fixedMenuPosition
-                naturalMenuWidth
-                value=${ifDefined(value)}
-                ?disabled=${this.disabled}
-                @change=${this._handleTextChange}
-                @closed=${this._onSelectClose}
-              >
-                ${this.settings.selectionVal?.map(
-                  (entry) =>
-                    html` <mwc-list-item .value=${entry[0]} ?selected=${entry[0] === this.value}>
-                      ${entry[1]}
-                    </mwc-list-item>`
-                )}
-              </ha-select>
-            `
-          : html`Error - Unknown type`}
+        ${
+          !this.settings.typeVal || this.settings.typeVal === TYPE_NUMBER
+            ? html`
+                <ha-input
+                  name=${this.settings.nameVal}
+                  .value=${(value as string | undefined) ?? ""}
+                  type=${ifDefined(this.settings.typeVal as InputType | undefined)}
+                  .required=${this.settings.requiredVal ?? false}
+                  .disabled=${this.disabled}
+                  .min=${this.settings.minVal}
+                  .max=${this.settings.maxVal}
+                  .step=${this.settings.stepVal}
+                  .hint=${this.helper ?? ""}
+                  .invalid=${this._showError()}
+                  .validationMessage=${this._showError() ? this._error! : ""}
+                  input-suffix=${ifDefined(this.settings.suffixVal)}
+                  without-spin-buttons
+                  @input=${this._handleTextChange}
+                  @wheel=${this._onWheel}
+                ></ha-input>
+              `
+            : this.settings.typeVal === TYPE_BOOLEAN
+              ? html`
+                  <ha-switch
+                    .checked=${Boolean(value)}
+                    .disabled=${this.disabled}
+                    @change=${this._handleBoolChange}
+                  ></ha-switch>
+                `
+              : this.settings.typeVal === TYPE_SELECT
+                ? html`
+                    <ha-select
+                      .value=${(value as string) || EMPTY_OPTION}
+                      .options=${(this.settings.selectionVal ?? []).map(([optValue, label]) => ({
+                        value: optValue || EMPTY_OPTION,
+                        label,
+                      }))}
+                      .disabled=${this.disabled}
+                      @selected=${this._handleSelect}
+                    ></ha-select>
+                  `
+                : html`Error - Unknown type`
+        }
       </ha-settings-row>
     `;
   }
 
+  private _showError(): boolean {
+    return this._error !== undefined && (this._touched || this._error !== "Required");
+  }
+
+  protected willUpdate(changedProps: Map<string, unknown>): void {
+    super.willUpdate(changedProps);
+    if (changedProps.has("settings")) {
+      this._touched = false;
+    }
+  }
+
+  protected updated(changedProps: Map<string, unknown>): void {
+    super.updated(changedProps);
+    if (changedProps.has("value") || changedProps.has("excluded") || changedProps.has("settings")) {
+      this._validate();
+    }
+  }
+
   public isValid(): boolean {
     if ([TYPE_BOOLEAN, TYPE_SELECT].includes(this.settings.typeVal || "")) return true;
-    return this.myTextField && this.myTextField.validity.valid;
+    return this._error === undefined;
   }
 
-  private _updateParent(name: string, value: any) {
-    this.dispatchEvent(
-      new CustomEvent("dynalite-input", { detail: { target: name, value: value } })
-    );
+  // Checks the text field's value, with the browser's own checks (range, step,
+  // required) and against the values that already exist
+  private async _validate(): Promise<void> {
+    if ([TYPE_BOOLEAN, TYPE_SELECT].includes(this.settings.typeVal || "")) {
+      this._error = undefined;
+      return;
+    }
+    await this.updateComplete;
+    const input = this._input;
+    if (!input) return;
+    await input.updateComplete;
+    const text = String(input.value ?? "").trim();
+    let error: string | undefined;
+    if (text === "") {
+      error = this.settings.requiredVal ? "Required" : undefined;
+    } else if (!input.checkValidity()) {
+      error = this.settings.validationMessageVal || "Invalid value";
+    } else if (this.excluded?.includes(text)) {
+      error = "Already exists";
+    }
+    if (error !== this._error) {
+      this._error = error;
+      // the page's Save button depends on every field being valid
+      this.dispatchEvent(new CustomEvent("dynalite-validity"));
+    }
   }
 
-  private _handleTextChange(ev) {
-    const target = ev.currentTarget;
-    if (!target) return;
-
-    const value =
-      this.settings.suffixVal !== "%" || !target.value
-        ? target.value
-        : Number(target.value) / 100 + "";
-    this._updateParent(target.name, value);
+  private _updateParent(name: string, value: string | boolean) {
+    this.dispatchEvent(new CustomEvent("dynalite-input", { detail: { target: name, value } }));
   }
 
-  private _handleBoolChange(ev) {
+  private _handleTextChange(ev: Event) {
+    const target = ev.currentTarget as HaInput;
+    this._touched = true;
+    const text = String(target.value ?? "");
+    const value = this.settings.suffixVal !== "%" || !text ? text : Number(text) / 100 + "";
+    this._updateParent(this.settings.nameVal, value);
+  }
+
+  private _handleBoolChange(ev: Event) {
     const target = ev.currentTarget as HaSwitch;
-    const name = (target as any).preference;
-    this._updateParent(name, target.checked);
+    this._updateParent(this.settings.nameVal, target.checked);
   }
 
-  private _onSelectClose(ev) {
-    ev.stopPropagation();
+  private _handleSelect(ev: HaSelectSelectEvent) {
+    const value = String(ev.detail.value ?? "");
+    this._updateParent(this.settings.nameVal, value === EMPTY_OPTION ? "" : value);
   }
 
-  private _onWheel(_ev) {
+  private _onWheel() {
     this.blur();
-  }
-
-  private _validityTransform(value: string, nativeValidity: ValidityState): Partial<ValidityState> {
-    if (!this.myTextField) return nativeValidity;
-    if (
-      nativeValidity.rangeOverflow ||
-      nativeValidity.rangeUnderflow ||
-      nativeValidity.stepMismatch
-    ) {
-      this.myTextField.setCustomValidity(this.settings.validationMessageVal);
-      return {
-        valid: false,
-        rangeOverflow: nativeValidity.rangeOverflow,
-        rangeUnderflow: nativeValidity.rangeUnderflow,
-        stepMismatch: nativeValidity.stepMismatch,
-      };
-    }
-    if (nativeValidity.valueMissing) {
-      this.myTextField.setCustomValidity("Required");
-      return { valid: false, valueMissing: true };
-    }
-    if (this.excluded && this.excluded.includes(value)) {
-      this.myTextField.setCustomValidity("Already exists");
-      return { valid: false, customError: true };
-    }
-    return { valid: true };
   }
 }
 

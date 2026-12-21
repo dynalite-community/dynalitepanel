@@ -1,10 +1,11 @@
 import { ifDefined } from "lit/directives/if-defined";
-import { css, CSSResultGroup, html, TemplateResult } from "lit";
+import type { CSSResultGroup, TemplateResult } from "lit";
+import { css, html, nothing } from "lit";
 import { customElement, property, queryAll, state } from "lit/decorators";
-import type { HomeAssistant, Route } from "../homeassistant-frontend/src/types";
-import { haStyle } from "../homeassistant-frontend/src/resources/styles";
-import { fireEvent } from "../homeassistant-frontend/src/common/dom/fire_event";
-import { navigate } from "../homeassistant-frontend/src/common/navigate";
+import type { HomeAssistant, Route } from "@ha/types";
+import { haStyle } from "@ha/resources/styles";
+import { fireEvent } from "@ha/common/dom/fire_event";
+import { navigate } from "@ha/common/navigate";
 import {
   CONF_ACTIVE,
   CONF_ACTIVE_INIT,
@@ -32,13 +33,11 @@ import {
   TEMPLATE_COVER,
   TEMPLATE_ROOM,
 } from "./const";
+import type { Dynalite, DynalitePresetData, DynaliteTemplateData } from "./common";
 import {
-  Dynalite,
   dynaliteCopy,
   DynaliteDefaultTemplates,
-  DynalitePresetData,
   dynaliteRoute,
-  DynaliteTemplateData,
   enumeratedTemplates,
   panelTabs,
 } from "./common";
@@ -53,9 +52,10 @@ import {
 } from "./dynalite-input-settings";
 import { DynaliteInputElement } from "./dynalite-input-element";
 import { showDynaliteSelectGatewayDialog } from "./show-dialog-select-gateway";
-import "@material/mwc-button/mwc-button";
-import "../homeassistant-frontend/src/layouts/hass-tabs-subpage";
-import "../homeassistant-frontend/src/components/ha-card";
+import "@ha/components/ha-button";
+import "@ha/components/ha-expansion-panel";
+import "@ha/layouts/hass-tabs-subpage";
+import "@ha/components/ha-card";
 import "./dynalite-preset-table";
 
 interface DynaliteGlobalSettingsInput {
@@ -89,7 +89,7 @@ export class DynaliteGlobalSettings extends DynaliteInputElement<DynaliteGlobalS
 
   @state() private _hasInitialized = false;
 
-  @state() private _presets: { [key: string]: DynalitePresetData } = {};
+  @state() private _presets: Record<string, DynalitePresetData> = {};
 
   @queryAll("dynalite-input") _inputElements?: DynaliteInput[];
 
@@ -122,8 +122,9 @@ export class DynaliteGlobalSettings extends DynaliteInputElement<DynaliteGlobalS
       };
       this._presets = dynaliteCopy(this.dynalite.config.preset || {});
       enumeratedTemplates.forEach(([template, param]) => {
-        if (param in this.dynalite.config.template![template])
+        if (param in this.dynalite.config.template![template]) {
           this.result[param] = this.dynalite.config.template![template][param];
+        }
         this.helpers![param] = "Default: " + DynaliteDefaultTemplates[template][param];
       });
       if (parseFloat(this.result.tilt) === 0) {
@@ -137,74 +138,79 @@ export class DynaliteGlobalSettings extends DynaliteInputElement<DynaliteGlobalS
     }
   }
 
-  protected render(): TemplateResult | void {
+  protected render(): TemplateResult | typeof nothing {
     if (!this.hass || !this.dynalite) {
-      return html``;
+      return nothing;
     }
     const canSave =
       this.hasElementChanged &&
       this._inputElements?.length &&
       Array.from(this._inputElements).every(
         (elem) =>
-          elem.isValid() || (elem.settings.nameVal === CONF_TILT && !this.result.tiltEnabled)
+          elem.isValid() || (elem.settings.nameVal === CONF_TILT && !this.result.tiltEnabled),
       );
-    const showAdvanced = this.hass.userData?.showAdvanced;
     return html`
-      <hass-tabs-subpage
-        .hass=${this.hass}
-        .narrow=${this.narrow}
-        .tabs=${panelTabs}
-        .route=${this.route}
-      >
+      <hass-tabs-subpage .hass=${this.hass} .tabs=${panelTabs} .route=${this.route}>
         <div class="content">
           <ha-card outlined>
             <div class="card-content">
               <h1>Configure Global Dynalite Settings</h1>
               <p>Host: ${this.dynalite.config.host} Port: ${this.dynalite.config.port}</p>
-              ${Object.keys(this.dynalite.completeConfig).length > 1
-                ? html`<a @click=${this._handleChangeHost} href="#select-gateway">Change</a>`
-                : html``}
+              ${
+                Object.keys(this.dynalite.completeConfig).length > 1
+                  ? html`<a @click=${this._handleChangeHost} href="#select-gateway">Change</a>`
+                  : nothing
+              }
               <h2>Global Settings</h2>
               ${this.genInputElement(CONF_NAME)} ${this.genInputElement(CONF_AUTODISCOVER)}
               ${this.genInputElement(CONF_FADE)} ${this.genInputElement(CONF_ACTIVE)}
               <h2>Settings for Blinds and Covers</h2>
               ${this.genInputElement(CONF_CLASS)} ${this.genInputElement(CONF_DURATION)}
               ${this.genInputElement(CONF_TILT_ENABLED)}
-              ${this.result.tiltEnabled ? this.genInputElement(CONF_TILT) : html``}
-              ${showAdvanced
-                ? html` <h1>Advanced Settings</h1>
-                    ${this.result.overridePresets ? html` <h2>Default Presets</h2>` : html``}
-                    ${this.genInputElement(CONF_OVERRIDE_PRESETS)}
-                    ${this.result.overridePresets
-                      ? html`<dynalite-preset-table
-                          .hass=${this.hass}
-                          .narrow=${this.narrow}
-                          .route=${this.route}
-                          .presets=${this._presets || {}}
-                          defaultFade=${ifDefined(this.dynalite.config.default?.fade)}
-                          @dynalite-table=${this._onDynaliteTableEvent}
-                        ></dynalite-preset-table>`
-                      : html``}
-                    ${this.result.overrideTemplates
-                      ? html` <h2>Area Behavior Default Settings</h2>
-                          <p>Advanced only - recommended to leave empty</p>`
-                      : html``}
-                    ${this.genInputElement(CONF_OVERRIDE_TEMPLATES)}
-                    ${this.result.overrideTemplates
-                      ? html`
-                          <b>${TEMPLATE_ROOM}</b>
-                          ${this.genInputElement(CONF_ROOM_ON)}
-                          ${this.genInputElement(CONF_ROOM_OFF)}
-                          <b>${TEMPLATE_COVER}</b>
-                          ${this.genInputElement(CONF_OPEN)} ${this.genInputElement(CONF_CLOSE)}
-                          ${this.genInputElement(CONF_STOP)}
-                          ${this.genInputElement(CONF_CHANNEL_COVER)}
-                        `
-                      : html``}`
-                : html``}
+              ${this.result.tiltEnabled ? this.genInputElement(CONF_TILT) : nothing}
+              <ha-expansion-panel
+                outlined
+                header="Advanced settings"
+                secondary="Not needed for most systems"
+                .expanded=${this.result.overridePresets || this.result.overrideTemplates}
+              >
+                ${this.result.overridePresets ? html` <h2>Default Presets</h2>` : nothing}
+                ${this.genInputElement(CONF_OVERRIDE_PRESETS)}
+                ${
+                  this.result.overridePresets
+                    ? html`<dynalite-preset-table
+                        .hass=${this.hass}
+                        .narrow=${this.narrow}
+                        .route=${this.route}
+                        .presets=${this._presets || {}}
+                        default-fade=${ifDefined(this.dynalite.config.default?.fade)}
+                        @dynalite-table=${this._onDynaliteTableEvent}
+                      ></dynalite-preset-table>`
+                    : nothing
+                }
+                ${
+                  this.result.overrideTemplates
+                    ? html` <h2>Area Behavior Default Settings</h2>
+                        <p>Advanced only - recommended to leave empty</p>`
+                    : nothing
+                }
+                ${this.genInputElement(CONF_OVERRIDE_TEMPLATES)}
+                ${
+                  this.result.overrideTemplates
+                    ? html`
+                        <b>${TEMPLATE_ROOM}</b>
+                        ${this.genInputElement(CONF_ROOM_ON)} ${this.genInputElement(CONF_ROOM_OFF)}
+                        <b>${TEMPLATE_COVER}</b>
+                        ${this.genInputElement(CONF_OPEN)} ${this.genInputElement(CONF_CLOSE)}
+                        ${this.genInputElement(CONF_STOP)}
+                        ${this.genInputElement(CONF_CHANNEL_COVER)}
+                      `
+                    : nothing
+                }
+              </ha-expansion-panel>
             </div>
             <div class="card-actions">
-              <mwc-button @click=${this._save} ?disabled=${!canSave}> Save </mwc-button>
+              <ha-button @click=${this._save} .disabled=${!canSave}>Save</ha-button>
             </div>
           </ha-card>
         </div>
@@ -224,9 +230,9 @@ export class DynaliteGlobalSettings extends DynaliteInputElement<DynaliteGlobalS
     this.dynalite.config.autodiscover = this.result.autodiscover;
     this.dynalite.config.default!.fade = this.result.fade;
     this.dynalite.config.active = this.result.active;
-    if (this.result.overridePresets)
+    if (this.result.overridePresets) {
       this.dynalite.config.preset = JSON.parse(JSON.stringify(this._presets));
-    else delete this.dynalite.config.preset;
+    } else delete this.dynalite.config.preset;
     // Keep templates and template settings this page doesn't edit
     const templates: DynaliteTemplateData = dynaliteCopy(this.dynalite.config.template || {});
     enumeratedTemplates.forEach(([template, param]) => {
@@ -334,6 +340,9 @@ export class DynaliteGlobalSettings extends DynaliteInputElement<DynaliteGlobalS
         p {
           margin-top: 0;
           margin-bottom: 0;
+        }
+        ha-expansion-panel {
+          margin-top: 24px;
         }
         .content {
           padding: 28px 20px 0;

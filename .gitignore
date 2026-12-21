@@ -5,8 +5,6 @@ package-lock.json
 src/localize/generated.ts
 .vscode
 
-yarn-error.log
-.yarn
 
 result.md
 
@@ -45,4 +43,4 @@ var/
 
 # Installer logs
 pip-log.txt
-pip-delete-this-directory.txt
+pip-delete-this-directory.txt.yarn

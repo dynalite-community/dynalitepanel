@@ -1,16 +1,16 @@
-import { css, CSSResultGroup, html, LitElement, TemplateResult } from "lit";
+import type { CSSResultGroup, TemplateResult } from "lit";
+import { css, html, LitElement, nothing } from "lit";
 import { customElement, property, state } from "lit/decorators";
-import type { HomeAssistant, Route } from "../homeassistant-frontend/src/types";
-import { fireEvent } from "../homeassistant-frontend/src/common/dom/fire_event";
-import { haStyle } from "../homeassistant-frontend/src/resources/styles";
+import type { HomeAssistant, Route } from "@ha/types";
+import { fireEvent } from "@ha/common/dom/fire_event";
+import { haStyle } from "@ha/resources/styles";
 import { CONF_HOST, CONF_PORT, CONF_NAME, EVENT_DIALOG_CLOSED } from "./const";
 import type { DynaliteSelectGatewayDialogParams } from "./show-dialog-select-gateway";
-import "@material/mwc-button/mwc-button";
-import "../homeassistant-frontend/src/components/ha-dialog";
-import "../homeassistant-frontend/src/components/ha-header-bar";
-import "../homeassistant-frontend/src/components/ha-card";
-import "../homeassistant-frontend/src/components/ha-formfield";
-import "../homeassistant-frontend/src/components/ha-radio";
+import "@ha/components/ha-button";
+import "@ha/components/ha-dialog";
+import "@ha/components/ha-dialog-footer";
+import "@ha/components/radio/ha-radio-group";
+import "@ha/components/radio/ha-radio-option";
 
 @customElement("dynalite-select-gateway-dialog")
 export class DynaliteSelectGatewayDialog extends LitElement {
@@ -26,50 +26,52 @@ export class DynaliteSelectGatewayDialog extends LitElement {
 
   private _hasSelectionChanged = false;
 
+  @state() private _open = false;
+
   public async showDialog(params: DynaliteSelectGatewayDialogParams): Promise<void> {
     this.hass = params.hass;
     this._params = params;
     this._result = params.dynalite.entry_id;
     this._hasSelectionChanged = false;
+    this._open = true;
   }
 
-  protected render(): TemplateResult | void {
-    if (!this._params) return html``;
+  public closeDialog(): boolean {
+    this._open = false;
+    return true;
+  }
+
+  protected render(): TemplateResult | typeof nothing {
+    if (!this._params) return nothing;
+    const dynalite = this._params.dynalite;
     return html`
-      <ha-dialog open .heading=${"Select Dynalite Gateway"} @closed=${this._close}>
-        <div slot="heading">
-          <ha-header-bar>
-            <span slot="title"> Select Dynalite Gateway </span>
-          </ha-header-bar>
-        </div>
-        <div class="wrapper">
-          <ha-card outlined>
-            <div class="content">
-              <label>
-                ${Object.entries(this._params.dynalite.completeConfig).map(
-                  ([entry_id, data]) => html`<ha-formfield
-                      .label=${`${data[CONF_NAME] || this._params?.dynalite.default.DEFAULT_NAME}
-                    - Host ${data[CONF_HOST]} Port
-                    ${data[CONF_PORT] || this._params?.dynalite.default.DEFAULT_PORT}`}
-                      ><ha-radio
-                        name="myGroup"
-                        .value=${entry_id}
-                        ?checked=${entry_id === this._params?.dynalite.entry_id}
-                        @change=${this._handleChange}
-                      ></ha-radio></ha-formfield
-                    ><br />`
-                )}
-              </label>
-            </div>
-          </ha-card>
-        </div>
-        <mwc-button
-          slot="primaryAction"
-          @click=${this._save}
-          ?disabled=${!this._hasSelectionChanged}
-          >Select</mwc-button
-        >
-        <mwc-button slot="secondaryAction" @click=${this._close}>Cancel</mwc-button>
+      <ha-dialog
+        .open=${this._open}
+        header-title="Select Dynalite Gateway"
+        @closed=${this._dialogClosed}
+      >
+        <ha-radio-group label="Gateway" .value=${this._result} @change=${this._handleChange}>
+          ${Object.entries(dynalite.completeConfig).map(
+            ([entry_id, data]) => html`
+              <ha-radio-option .value=${entry_id}>
+                ${data[CONF_NAME] || dynalite.default.DEFAULT_NAME} - Host ${data[CONF_HOST]} Port
+                ${data[CONF_PORT] || dynalite.default.DEFAULT_PORT}
+              </ha-radio-option>
+            `,
+          )}
+        </ha-radio-group>
+        <ha-dialog-footer slot="footer">
+          <ha-button slot="secondaryAction" appearance="plain" @click=${this.closeDialog}>
+            Cancel
+          </ha-button>
+          <ha-button
+            slot="primaryAction"
+            @click=${this._save}
+            .disabled=${!this._hasSelectionChanged}
+          >
+            Select
+          </ha-button>
+        </ha-dialog-footer>
       </ha-dialog>
     `;
   }
@@ -80,28 +82,22 @@ export class DynaliteSelectGatewayDialog extends LitElement {
     this.requestUpdate();
   }
 
-  private _close(): void {
+  private _dialogClosed(): void {
     this._params = undefined;
     fireEvent(this, EVENT_DIALOG_CLOSED, { dialog: this.localName });
   }
 
   private _save(): void {
     this._params?.onSave(this._result);
-    this._close();
+    this.closeDialog();
   }
 
   static get styles(): CSSResultGroup {
     return [
       haStyle,
       css`
-        ha-dialog {
-          --dialog-content-position: static;
-          --dialog-content-padding: 0;
-          --dialog-z-index: 6;
-        }
-        .content {
+        ha-radio-group {
           display: block;
-          padding: 20px 24px;
         }
       `,
     ];

@@ -1,16 +1,16 @@
-import { css, CSSResultGroup, html, TemplateResult } from "lit";
+import type { CSSResultGroup, TemplateResult } from "lit";
+import { css, html, nothing } from "lit";
 import { customElement, property, queryAll, state } from "lit/decorators";
-import type { HomeAssistant, Route } from "../homeassistant-frontend/src/types";
-import { fireEvent } from "../homeassistant-frontend/src/common/dom/fire_event";
-import { haStyle } from "../homeassistant-frontend/src/resources/styles";
+import type { HomeAssistant, Route } from "@ha/types";
+import { fireEvent } from "@ha/common/dom/fire_event";
+import { haStyle } from "@ha/resources/styles";
 import { CONF_DYNET_ID, EVENT_DIALOG_CLOSED } from "./const";
 import type { DynaliteInput } from "./dynalite-input";
 import type { DynaliteEditDialogParams, DynaliteRowData } from "./show-dialog-dynalite-edit";
 import { DynaliteInputElement } from "./dynalite-input-element";
-import "@material/mwc-button";
-import "../homeassistant-frontend/src/components/ha-dialog";
-import "../homeassistant-frontend/src/components/ha-header-bar";
-import "../homeassistant-frontend/src/components/ha-card";
+import "@ha/components/ha-button";
+import "@ha/components/ha-dialog";
+import "@ha/components/ha-dialog-footer";
 import "./dynalite-action-button";
 
 @customElement("dynalite-edit-dialog")
@@ -29,6 +29,8 @@ export class DynaliteEditDialog extends DynaliteInputElement<DynaliteRowData> {
 
   @state() private _isNew = false;
 
+  @state() private _open = false;
+
   @queryAll("dynalite-input") _inputElements?: DynaliteInput[];
 
   public async showDialog(params: DynaliteEditDialogParams): Promise<void> {
@@ -39,10 +41,16 @@ export class DynaliteEditDialog extends DynaliteInputElement<DynaliteRowData> {
     this.excluded = { dynetId: params.excluded };
     this.disabled = (params.disabled as any) || [];
     this._isNew = !(CONF_DYNET_ID in this._params.value);
+    this._open = true;
   }
 
-  protected render(): TemplateResult | void {
-    if (!this._params) return html``;
+  public closeDialog(): boolean {
+    this._open = false;
+    return true;
+  }
+
+  protected render(): TemplateResult | typeof nothing {
+    if (!this._params) return nothing;
     this._genHelpers();
     const canSave =
       this.hasElementChanged &&
@@ -52,32 +60,28 @@ export class DynaliteEditDialog extends DynaliteInputElement<DynaliteRowData> {
       ? `New ${this._params.name}`
       : `Edit ${this._params.name} ${this._params.value.dynetId}`;
     return html`
-      <ha-dialog open .heading=${title} @closed=${this._close}>
-        <div slot="heading">
-          <ha-header-bar>
-            <span slot="title"> ${title} </span>
-            ${this._params.onDelete
-              ? html`<span slot="actionItems">
-                  <dynalite-action-button
-                    @dynalite-action-button=${this._onDelete}
-                    param=${this._params.value.dynetId || ""}
-                    label=${this._params.name}
-                  ></dynalite-action-button>
-                </span>`
-              : html``}
-          </ha-header-bar>
+      <ha-dialog .open=${this._open} header-title=${title} @closed=${this._dialogClosed}>
+        ${
+          this._params.onDelete
+            ? html`<dynalite-action-button
+                slot="headerActionItems"
+                @dynalite-action-button=${this._onDelete}
+                param=${this._params.value.dynetId || ""}
+                label=${this._params.name}
+              ></dynalite-action-button>`
+            : nothing
+        }
+        <div class="content">
+          ${Object.keys(this._params.inputs).map((field) => this.genInputElement(field as any))}
         </div>
-        <div class="wrapper">
-          <ha-card outlined>
-            <div class="content">
-              ${Object.keys(this._params.inputs).map((field) => this.genInputElement(field as any))}
-            </div>
-          </ha-card>
-        </div>
-        <mwc-button slot="primaryAction" @click=${this._save} ?disabled=${!canSave}
-          >Update</mwc-button
-        >
-        <mwc-button slot="secondaryAction" @click=${this._close}>Cancel</mwc-button>
+        <ha-dialog-footer slot="footer">
+          <ha-button slot="secondaryAction" appearance="plain" @click=${this.closeDialog}>
+            Cancel
+          </ha-button>
+          <ha-button slot="primaryAction" @click=${this._save} .disabled=${!canSave}>
+            Update
+          </ha-button>
+        </ha-dialog-footer>
       </ha-dialog>
     `;
   }
@@ -85,21 +89,22 @@ export class DynaliteEditDialog extends DynaliteInputElement<DynaliteRowData> {
   private _onDelete(ev): void {
     const dynetId = ev.detail;
     this._params!.onDelete!(dynetId);
-    this._close();
+    this.closeDialog();
   }
 
-  private _close(): void {
+  private _dialogClosed(): void {
     this._params = undefined;
+    this.hasElementChanged = false;
     fireEvent(this, EVENT_DIALOG_CLOSED, { dialog: this.localName });
   }
 
   private _save(): void {
     this._params?.onSave(this._params);
-    this._close();
+    this.closeDialog();
   }
 
   private _genHelpers(): void {
-    const res: { [key: string]: string } = {};
+    const res: Record<string, string> = {};
     if (this._params?.value.dynetId || (this.result as DynaliteRowData).dynetId) {
       Object.entries(this._params!.helpers!).forEach(([key, value]) => {
         res[key] = value.replace(CONF_DYNET_ID, (this.result as DynaliteRowData).dynetId!);
@@ -118,14 +123,8 @@ export class DynaliteEditDialog extends DynaliteInputElement<DynaliteRowData> {
     return [
       haStyle,
       css`
-        ha-dialog {
-          --dialog-content-position: static;
-          --dialog-content-padding: 0;
-          --dialog-z-index: 6;
-        }
         .content {
           display: block;
-          padding: 20px 24px;
         }
       `,
     ];

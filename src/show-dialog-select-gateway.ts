@@ -1,5 +1,5 @@
-import type { HomeAssistant } from "../homeassistant-frontend/src/types";
-import { fireEvent } from "../homeassistant-frontend/src/common/dom/fire_event";
+import type { HomeAssistant } from "@ha/types";
+import { fireEvent } from "@ha/common/dom/fire_event";
 import { EVENT_SHOW_DIALOG } from "./const";
 import type { Dynalite } from "./common";
 
@@ -22,7 +22,7 @@ export const loadDynaliteSelectGatewayDialog = () =>
 
 export function showDynaliteSelectGatewayDialog(
   element: HTMLElement,
-  dialogParams: DynaliteSelectGatewayDialogParams
+  dialogParams: DynaliteSelectGatewayDialogParams,
 ): void {
   fireEvent(element, EVENT_SHOW_DIALOG, {
     dialogTag: "dynalite-select-gateway-dialog",

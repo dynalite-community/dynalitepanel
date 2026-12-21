@@ -16,24 +16,35 @@ jobs:
         with:
           submodules: true
 
+      - uses: pnpm/action-setup@v4
+
       - uses: actions/setup-node@v4
         with:
           node-version-file: .nvmrc
+          cache: pnpm
 
       - name: Install dependencies
-        run: node homeassistant-frontend/.yarn/releases/yarn-3.2.0.cjs install --immutable
+        run: pnpm install --frozen-lockfile
 
       - name: ESLint
-        run: node homeassistant-frontend/.yarn/releases/yarn-3.2.0.cjs run lint:eslint
+        run: pnpm run lint:eslint
 
       - name: Prettier
-        run: node homeassistant-frontend/.yarn/releases/yarn-3.2.0.cjs run lint:prettier
+        run: pnpm run lint:prettier
+
+      # tsc resolves imports of Home Assistant's generated build/mdi and
+      # build/translations metadata, which don't exist until these have run
+      - name: Generate type-check inputs
+        run: pnpm exec gulp gen-icons-json gen-translations-metadata
+
+      - name: TypeScript
+        run: pnpm run lint:types
 
       - name: lit-analyzer
-        run: ./node_modules/.bin/lit-analyzer "./src/**/*.ts"
+        run: pnpm run lint:lit
 
       - name: Build the panel
-        run: ./node_modules/.bin/gulp build-dynalite
+        run: pnpm exec gulp build-dynalite
 
       - uses: actions/setup-python@v5
         with:
