@@ -16,6 +16,7 @@ import {
   CONF_CHANNEL_COVER,
   CONF_CLASS,
   CONF_CLOSE,
+  CONF_DEVICE_CODE,
   CONF_DURATION,
   CONF_FADE,
   CONF_NAME,
@@ -25,9 +26,12 @@ import {
   CONF_PRESET,
   CONF_ROOM_OFF,
   CONF_ROOM_ON,
+  CONF_STATE_TYPE,
   CONF_STOP,
   CONF_TILT,
   CONF_TILT_ENABLED,
+  DEFAULT_TEMPERATURE_DEVICE_CODE,
+  DEFAULT_TEMPERATURE_STATE_TYPE,
   EVENT_CONFIG_CHANGED,
   ROUTE_AREAS,
   TEMPLATE_COVER,
@@ -37,7 +41,9 @@ import type { Dynalite, DynalitePresetData, DynaliteTemplateData } from "./commo
 import {
   dynaliteCopy,
   DynaliteDefaultTemplates,
+  dynaliteGetPanels,
   dynaliteRoute,
+  dynaliteSaveTemperature,
   enumeratedTemplates,
   panelTabs,
 } from "./common";
@@ -47,6 +53,7 @@ import {
   DynaliteDurationInput,
   DynaliteFadeInput,
   DynaliteIdInput,
+  DynaliteNumberInput,
   DynaliteSelectInput,
   DynaliteTextInput,
 } from "./dynalite-input-settings";
@@ -75,6 +82,14 @@ interface DynaliteGlobalSettingsInput {
   duration: string;
   tiltEnabled: boolean;
   tilt: string;
+  device_code: string;
+  state_type: string;
+}
+
+function byteToString(value?: number | string): string {
+  // the integration stores ints, but also accepts strings such as "0xFD"
+  if (value === undefined || value === null || value === "") return "";
+  return String(Number(value));
 }
 
 @customElement("dynalite-global-settings")
@@ -115,10 +130,18 @@ export class DynaliteGlobalSettings extends DynaliteInputElement<DynaliteGlobalS
         duration: "",
         tiltEnabled: false,
         tilt: DynaliteDefaultTemplates.time_cover!.tilt!,
+        device_code: byteToString(this.dynalite.config.temperature?.device_code),
+        state_type: byteToString(this.dynalite.config.temperature?.state_type),
       };
       this.helpers = {
         name: "Default: " + this.dynalite.default.DEFAULT_NAME,
         fade: "0 For No fade",
+        device_code: `Default: ${DEFAULT_TEMPERATURE_DEVICE_CODE} (0xFD)`,
+        state_type: `Default: ${DEFAULT_TEMPERATURE_STATE_TYPE} (0x12)`,
+      };
+      this.placeholders = {
+        device_code: String(DEFAULT_TEMPERATURE_DEVICE_CODE),
+        state_type: String(DEFAULT_TEMPERATURE_STATE_TYPE),
       };
       this._presets = dynaliteCopy(this.dynalite.config.preset || {});
       enumeratedTemplates.forEach(([template, param]) => {
@@ -172,7 +195,12 @@ export class DynaliteGlobalSettings extends DynaliteInputElement<DynaliteGlobalS
                 outlined
                 header="Advanced settings"
                 secondary="Not needed for most systems"
-                .expanded=${this.result.overridePresets || this.result.overrideTemplates}
+                .expanded=${
+                  this.result.overridePresets ||
+                  this.result.overrideTemplates ||
+                  this.result.device_code !== "" ||
+                  this.result.state_type !== ""
+                }
               >
                 ${this.result.overridePresets ? html` <h2>Default Presets</h2>` : nothing}
                 ${this.genInputElement(CONF_OVERRIDE_PRESETS)}
@@ -207,6 +235,9 @@ export class DynaliteGlobalSettings extends DynaliteInputElement<DynaliteGlobalS
                       `
                     : nothing
                 }
+                <h2>Panel Temperature Sensors</h2>
+                <p>Advanced only - recommended to leave empty</p>
+                ${this.genInputElement(CONF_DEVICE_CODE)} ${this.genInputElement(CONF_STATE_TYPE)}
               </ha-expansion-panel>
             </div>
             <div class="card-actions">
@@ -242,6 +273,10 @@ export class DynaliteGlobalSettings extends DynaliteInputElement<DynaliteGlobalS
     });
     if (!this.result.tiltEnabled) templates.time_cover!.tilt = "0";
     this.dynalite.config.template = templates;
+    dynaliteSaveTemperature(this.dynalite.config, dynaliteGetPanels(this.dynalite.config), {
+      device_code: this.result.device_code === "" ? undefined : Number(this.result.device_code),
+      state_type: this.result.state_type === "" ? undefined : Number(this.result.state_type),
+    });
     this.hasElementChanged = false;
     fireEvent(this, EVENT_CONFIG_CHANGED, { value: true });
     this.requestUpdate();
@@ -279,6 +314,8 @@ export class DynaliteGlobalSettings extends DynaliteInputElement<DynaliteGlobalS
     duration: "",
     tiltEnabled: false,
     tilt: "",
+    device_code: "",
+    state_type: "",
   };
 
   protected settings = {
@@ -331,6 +368,20 @@ export class DynaliteGlobalSettings extends DynaliteInputElement<DynaliteGlobalS
     channel_cover: DynaliteIdInput(CONF_CHANNEL_COVER, CONF_CHANNEL)
       .heading("Controlling channel")
       .desc("Channel number to control a blind"),
+    device_code: DynaliteNumberInput(CONF_DEVICE_CODE)
+      .min(0)
+      .max(255)
+      .step(1)
+      .validationMessage("Invalid byte")
+      .heading("Device Code")
+      .desc("Device code of the panels that report temperature"),
+    state_type: DynaliteNumberInput(CONF_STATE_TYPE)
+      .min(0)
+      .max(255)
+      .step(1)
+      .validationMessage("Invalid byte")
+      .heading("State Type")
+      .desc("State type of the temperature report"),
   };
 
   static get styles(): CSSResultGroup {

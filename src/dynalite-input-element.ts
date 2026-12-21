@@ -13,6 +13,8 @@ export abstract class DynaliteInputElement<T> extends LitElement {
 
   protected helpers?: { [key in keyof T]?: string };
 
+  protected placeholders?: { [key in keyof T]?: string };
+
   protected disabled?: (keyof T)[];
 
   protected excluded?: { [key in keyof T]?: string[] };
@@ -26,6 +28,7 @@ export abstract class DynaliteInputElement<T> extends LitElement {
         @dynalite-validity=${this.handleDynaliteValidity}
         .value=${this.result[param]}
         helper=${ifDefined(this.helpers?.[param])}
+        placeholder=${ifDefined(this.placeholders?.[param])}
         ?disabled=${this.disabled?.includes(param)}
         .excluded=${this.excluded?.[param]}
       ></dynalite-input>

@@ -28,6 +28,8 @@ export class DynaliteInput extends LitElement {
 
   @property() public helper?: string;
 
+  @property() public placeholder?: string;
+
   @query("ha-input") private _input?: HaInput;
 
   // Validation message for a value that isn't valid, or undefined
@@ -58,6 +60,7 @@ export class DynaliteInput extends LitElement {
                   .max=${this.settings.maxVal}
                   .step=${this.settings.stepVal}
                   .hint=${this.helper ?? ""}
+                  .placeholder=${this.placeholder ?? ""}
                   .invalid=${this._showError()}
                   .validationMessage=${this._showError() ? this._error! : ""}
                   input-suffix=${ifDefined(this.settings.suffixVal)}
