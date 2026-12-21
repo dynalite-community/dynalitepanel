@@ -36,7 +36,7 @@ export class DynaliteSelectGatewayDialog extends LitElement {
   protected render(): TemplateResult | void {
     if (!this._params) return html``;
     return html`
-      <ha-dialog open .heading=${"abcde"} @closed=${this._close}>
+      <ha-dialog open .heading=${"Select Dynalite Gateway"} @closed=${this._close}>
         <div slot="heading">
           <ha-header-bar>
             <span slot="title"> Select Dynalite Gateway </span>

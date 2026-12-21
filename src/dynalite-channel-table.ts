@@ -76,7 +76,7 @@ export class DynaliteChannelTable extends LitElement {
       .narrowWidth("70%"),
     fade: DynaliteFadeInput(CONF_FADE)
       .heading("Fade")
-      .desc("Preset fade time (seconds)")
+      .desc("Channel fade time (seconds)")
       .width("15%"),
     type: DynaliteSelectInput(CONF_TYPE)
       .heading("Type")

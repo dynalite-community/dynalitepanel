@@ -183,9 +183,6 @@ export class DynaliteEditArea extends DynaliteInputElement<DynaliteEditAreaInput
         .narrow=${this.narrow}
         .tabs=${panelTabs}
         .route=${this.route}
-        searchLabel="abcde1"
-        )}
-        clickable
         >${this._isNew
           ? html``
           : html` <span slot="toolbar-icon">
@@ -368,7 +365,7 @@ export class DynaliteEditArea extends DynaliteInputElement<DynaliteEditAreaInput
     close: DynaliteIdInput(CONF_CLOSE, CONF_PRESET)
       .heading("Close")
       .desc("Preset to close this blind"),
-    stop: DynaliteIdInput(CONF_STOP, CONF_PRESET).heading("Open").desc("Preset to open this blind"),
+    stop: DynaliteIdInput(CONF_STOP, CONF_PRESET).heading("Stop").desc("Preset to stop this blind"),
     channel_cover: DynaliteIdInput(CONF_CHANNEL_COVER, CONF_CHANNEL)
       .heading("Controlling channel")
       .desc("Channel number to control this blind"),
