@@ -44,16 +44,19 @@ class DynalitePanel extends ProvideHassLitMixin(LitElement) {
     super.disconnectedCallback();
   }
 
-  protected async willUpdate(
-    _changedProperties: Map<string | number | symbol, unknown>
-  ): Promise<void> {
-    if (!this.hass) {
-      return;
-    }
-    if (!this.dynalite) {
-      await this._getDynaliteConfig();
-    }
+  private _loadingConfig = false;
+
+  protected willUpdate(_changedProperties: Map<string | number | symbol, unknown>): void {
     super.willUpdate(_changedProperties);
+    // hass changes with every state change in Home Assistant, so only ask
+    // for the config once, not again on each update while the reply is
+    // on its way. A failed request is retried on the next update.
+    if (this.hass && !this.dynalite && !this._loadingConfig) {
+      this._loadingConfig = true;
+      this._getDynaliteConfig().finally(() => {
+        this._loadingConfig = false;
+      });
+    }
   }
 
   protected render(): TemplateResult | void {
