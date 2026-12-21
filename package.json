@@ -16,9 +16,9 @@
     "lint": "yarn run lint:eslint && yarn run lint:prettier",
     "format": "yarn run format:eslint && yarn run format:prettier"
   },
-  "repository": "https://github.com/ziv1234/dynalitepanel.git",
+  "repository": "https://github.com/dynalite-community/dynalitepanel.git",
   "author": "Ziv <16467659+ziv1234@users.noreply.github.com>",
-  "license": "Apache",
+  "license": "Apache-2.0",
   "resolutions": {
     "@polymer/polymer": "patch:@polymer/polymer@3.4.1#./homeassistant-frontend/.yarn/patches/@polymer/polymer/pr-5569.patch",
     "@webcomponents/webcomponentsjs": "^2.2.10",
