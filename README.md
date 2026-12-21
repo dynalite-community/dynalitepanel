@@ -1,1 +1,47 @@
 # dynalitepanel
+
+The configuration panel for the [Dynalite integration](https://www.home-assistant.io/integrations/dynalite/)
+in Home Assistant. It appears in the sidebar as "Dynalite" for admin users and
+edits the integration's areas, presets, channels, templates and global
+settings. Home Assistant installs it from PyPI as
+[`dynalite-panel`](https://pypi.org/project/dynalite-panel/); you don't need
+to install it yourself.
+
+It's built against a pinned copy of the Home Assistant frontend (the
+`homeassistant-frontend` submodule) and uses its components.
+
+## Development
+
+You need Node 16 (see `.nvmrc`) and Python 3.10 or later.
+
+```sh
+git clone --recurse-submodules https://github.com/dynalite-community/dynalitepanel.git
+cd dynalitepanel
+nvm use
+script/bootstrap        # installs the JavaScript dependencies
+```
+
+Checks (CI runs the same ones on every pull request):
+
+```sh
+node homeassistant-frontend/.yarn/releases/yarn-3.2.0.cjs run lint
+./node_modules/.bin/lit-analyzer "./src/**/*.ts"
+```
+
+Build the panel into `dynalite_panel/`, then the Python package into `dist/`:
+
+```sh
+script/build
+python -m build
+```
+
+To try a build, install the wheel into Home Assistant's Python environment
+(or point the integration's `manifest.json` requirement at it) and restart
+Home Assistant. `script/develop` rebuilds on every change instead, for use
+with a development install of Home Assistant.
+
+See [RELEASING.md](RELEASING.md) for publishing a release.
+
+## Licence
+
+Apache License 2.0, see [LICENSE](LICENSE).
