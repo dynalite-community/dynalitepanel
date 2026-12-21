@@ -2,6 +2,8 @@ import { ContextProvider } from "@lit/context";
 import type { PropertyValues, TemplateResult, nothing } from "lit";
 import { html } from "lit";
 import { customElement, property, state } from "lit/decorators";
+import { applyThemesOnElement } from "@ha/common/dom/apply_themes_on_element";
+import { listenMediaQuery } from "@ha/common/dom/media_query";
 import { narrowViewportContext } from "@ha/data/context";
 import { makeDialogManager } from "@ha/dialogs/make-dialog-manager";
 import { showAlertDialog } from "@ha/dialogs/generic/show-dialog-box";
@@ -49,6 +51,8 @@ class DynalitePanel extends contextMixin(HassBaseEl) {
   protected firstUpdated(changedProps: PropertyValues<this>) {
     super.firstUpdated(changedProps);
     makeDialogManager(this);
+    // "Auto" dark mode follows the browser, so follow its changes too
+    listenMediaQuery("(prefers-color-scheme: dark)", () => this._applyTheme());
   }
 
   public disconnectedCallback() {
@@ -67,6 +71,14 @@ class DynalitePanel extends contextMixin(HassBaseEl) {
       if (!changedProps.get("hass")) {
         // connects the contexts provided by contextMixin
         this.hassConnected();
+      }
+      const oldHass = changedProps.get("hass");
+      if (
+        !oldHass ||
+        oldHass.themes !== this.hass.themes ||
+        oldHass.selectedTheme !== this.hass.selectedTheme
+      ) {
+        this._applyTheme();
       }
       this._updateHass(this.hass);
       // dialogs opened from the panel only get hass updates through this
@@ -95,6 +107,27 @@ class DynalitePanel extends contextMixin(HassBaseEl) {
         .narrow=${this.narrow}
       ></dynalite-router>
     `;
+  }
+
+  // The panel runs in an iframe, so Home Assistant's theme (including dark
+  // mode) doesn't reach it: apply the user's theme to the iframe's document.
+  private _applyTheme(): void {
+    if (!this.hass?.themes) {
+      return;
+    }
+    const themes = this.hass.themes;
+    applyThemesOnElement(
+      document.documentElement,
+      themes,
+      this.hass.selectedTheme?.theme ||
+        (themes.darkMode && themes.default_dark_theme
+          ? themes.default_dark_theme
+          : themes.default_theme),
+      { ...this.hass.selectedTheme, dark: themes.darkMode },
+      true,
+    );
+    document.body.style.backgroundColor = "var(--primary-background-color)";
+    document.body.style.color = "var(--primary-text-color)";
   }
 
   private async _getDynaliteConfig(): Promise<void> {
