@@ -236,9 +236,12 @@ export class DynaliteGlobalSettings extends DynaliteInputElement<DynaliteGlobalS
     if (this.result.overridePresets)
       this.dynalite.config.preset = JSON.parse(JSON.stringify(this._presets));
     else delete this.dynalite.config.preset;
-    const templates: DynaliteTemplateData = { room: {}, time_cover: {} };
+    // Keep templates and template settings this page doesn't edit
+    const templates: DynaliteTemplateData = dynaliteCopy(this.dynalite.config.template || {});
     enumeratedTemplates.forEach(([template, param]) => {
+      if (!templates[template]) templates[template] = {};
       if (this.result[param] !== "") templates[template][param] = this.result[param];
+      else delete templates[template][param];
     });
     if (!this.result.tiltEnabled) templates.time_cover!.tilt = "0";
     this.dynalite.config.template = templates;
