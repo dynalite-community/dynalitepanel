@@ -1,12 +1,12 @@
-/* eslint @typescript-eslint/no-var-requires: "off", import/extensions: "off" */
-const gulp = require("gulp");
+import gulp from "gulp";
+import env from "../env.cjs";
 
-const env = require("../env");
-
-require("./clean.js");
-require("./webpack.js");
-require("./compress.js");
-require("./entry-html.js");
+import "./clean.js";
+import "./compress.js";
+import "./entry-html.js";
+import "./gen-icons-json.js";
+import "./rspack.js";
+import "./translations.js";
 
 gulp.task(
   "develop-dynalite",
@@ -15,9 +15,11 @@ gulp.task(
       process.env.NODE_ENV = "development";
     },
     "clean-dynalite",
+    "gen-icons-json",
+    "gen-translations-metadata",
     "gen-index-dynalite-dev",
-    "webpack-watch-dynalite"
-  )
+    "rspack-watch-dynalite",
+  ),
 );
 
 gulp.task(
@@ -28,9 +30,11 @@ gulp.task(
     },
     "clean-dynalite",
     "ensure-dynalite-build-dir",
-    "webpack-prod-dynalite",
+    "gen-icons-json",
+    "gen-translations-metadata",
+    "rspack-prod-dynalite",
     "gen-index-dynalite-prod",
     ...// Don't compress running tests
-    (env.isTest() ? [] : ["compress-dynalite"])
-  )
+    (env.isTest() ? [] : ["compress-dynalite"]),
+  ),
 );

@@ -1,6 +1,7 @@
-import { html, LitElement, TemplateResult } from "lit";
+import type { TemplateResult } from "lit";
+import { html, LitElement, nothing } from "lit";
 import { customElement, property } from "lit/decorators";
-import { HomeAssistant, Route } from "../homeassistant-frontend/src/types";
+import type { HomeAssistant, Route } from "@ha/types";
 import {
   CONF_CHANNEL,
   CONF_DYNET_ID,
@@ -10,7 +11,8 @@ import {
   CONF_SWITCH,
   CONF_TYPE,
 } from "./const";
-import { capitalizeFirst, DynaliteChannelData } from "./common";
+import type { DynaliteChannelData } from "./common";
+import { capitalizeFirst } from "./common";
 import type { DynaliteTableSettings } from "./dynalite-table";
 import {
   DynaliteFadeInput,
@@ -28,13 +30,13 @@ export class DynaliteChannelTable extends LitElement {
 
   @property({ attribute: false }) public narrow = false;
 
-  @property({ attribute: false }) public channels!: { [key: string]: DynaliteChannelData };
+  @property({ attribute: false }) public channels!: Record<string, DynaliteChannelData>;
 
-  @property({ type: String }) public defaultFade!: string;
+  @property({ attribute: "default-fade" }) public defaultFade!: string;
 
-  protected render(): TemplateResult | void {
+  protected render(): TemplateResult | typeof nothing {
     if (!this.hass) {
-      return html``;
+      return nothing;
     }
     const settings: DynaliteTableSettings = {
       name: "Channel",

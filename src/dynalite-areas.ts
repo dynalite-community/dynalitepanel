@@ -1,19 +1,21 @@
 import memoizeOne from "memoize-one";
 import { mdiPlus } from "@mdi/js";
-import { html, LitElement, TemplateResult } from "lit";
+import type { TemplateResult } from "lit";
+import { html, LitElement, nothing } from "lit";
 import { customElement, property } from "lit/decorators";
-import type { HomeAssistant, Route } from "../homeassistant-frontend/src/types";
+import type { HomeAssistant, Route } from "@ha/types";
 import type {
   DataTableColumnContainer,
   DataTableRowData,
-} from "../homeassistant-frontend/src/components/data-table/ha-data-table";
-import { navigate } from "../homeassistant-frontend/src/common/navigate";
+} from "@ha/components/data-table/ha-data-table";
+import { navigate } from "@ha/common/navigate";
 import { CONF_DYNET_ID, ROUTE_EDIT, TEMPLATE_COVER, TEMPLATE_MANUAL, TEMPLATE_ROOM } from "./const";
-import { Dynalite, panelTabs, DynaliteAreaRowInfo, dynaliteRoute } from "./common";
-import "../homeassistant-frontend/src/layouts/hass-tabs-subpage";
-import "../homeassistant-frontend/src/components/data-table/ha-data-table";
-import "../homeassistant-frontend/src/components/ha-fab";
-import "../homeassistant-frontend/src/components/ha-svg-icon";
+import type { Dynalite, DynaliteAreaRowInfo } from "./common";
+import { panelTabs, dynaliteRoute } from "./common";
+import "@ha/layouts/hass-tabs-subpage";
+import "@ha/components/data-table/ha-data-table";
+import "@ha/components/ha-button";
+import "@ha/components/ha-svg-icon";
 
 @customElement("dynalite-areas")
 export class DynaliteAreas extends LitElement {
@@ -25,29 +27,25 @@ export class DynaliteAreas extends LitElement {
 
   @property({ attribute: false }) public narrow = false;
 
-  protected render(): TemplateResult | void {
+  protected render(): TemplateResult | typeof nothing {
     if (!this.hass || !this.dynalite) {
-      return html``;
+      return nothing;
     }
     const data = this._calculateData();
     return html`
-      <hass-tabs-subpage
-        .hass=${this.hass}
-        .narrow=${this.narrow}
-        .tabs=${panelTabs}
-        .route=${this.route}
-      >
+      <hass-tabs-subpage .hass=${this.hass} .tabs=${panelTabs} .route=${this.route} has-fab>
         <ha-data-table
-          .hass=${this.hass}
+          .narrow=${this.narrow}
           .columns=${this._columns(this.narrow)}
           .data=${data}
           id=${CONF_DYNET_ID}
           clickable
           @row-click=${this._handleRowClicked}
         ></ha-data-table>
-        <ha-fab slot="fab" label="Define New Area" extended @click=${this._createNew}>
-          <ha-svg-icon slot="icon" .path=${mdiPlus}></ha-svg-icon>
-        </ha-fab>
+        <ha-button slot="fab" size="l" @click=${this._createNew}>
+          <ha-svg-icon slot="start" .path=${mdiPlus}></ha-svg-icon>
+          Define New Area
+        </ha-button>
       </hass-tabs-subpage>
     `;
   }
@@ -64,42 +62,40 @@ export class DynaliteAreas extends LitElement {
         sortable: true,
         hidden: false,
         filterable: false,
-        width: narrow ? "30%" : "10%",
+        minWidth: "100px",
       },
       name: {
         title: "Name",
         sortable: true,
         hidden: false,
         filterable: false,
-        width: narrow ? "70%" : "15%",
+        flex: 2,
       },
       template: {
         title: "Behavior",
         sortable: true,
         hidden: narrow,
         filterable: false,
-        width: "10%",
       },
       fade: {
         title: "Fade",
         sortable: true,
         hidden: narrow,
         filterable: false,
-        width: "10%",
       },
       preset: {
         title: "Presets",
         sortable: true,
         hidden: narrow,
         filterable: false,
-        width: "25%",
+        flex: 2,
       },
       channel: {
         title: "Channels",
         sortable: true,
         hidden: narrow,
         filterable: false,
-        width: "25%",
+        flex: 2,
       },
     };
     return columns;

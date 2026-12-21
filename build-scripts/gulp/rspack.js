@@ -1,11 +1,11 @@
-/* eslint-disable @typescript-eslint/no-var-requires */
-// Tasks to run webpack.
-const fs = require("fs");
-const gulp = require("gulp");
-const webpack = require("webpack");
-const log = require("fancy-log");
-const paths = require("../paths");
-const { createDynaliteConfig } = require("../webpack");
+// Tasks to run rspack.
+
+import log from "fancy-log";
+import fs from "fs";
+import gulp from "gulp";
+import rspack from "@rspack/core";
+import paths from "../paths.cjs";
+import { createDynaliteConfig } from "../rspack.cjs";
 
 const bothBuilds = (createConfigFunc, params) => [
   createConfigFunc({ ...params, latestBuild: true }),
@@ -26,7 +26,7 @@ gulp.task("ensure-dynalite-build-dir", (done) => {
   done();
 });
 
-const doneHandler = (done) => (err, stats) => {
+const doneHandler = () => (err, stats) => {
   if (err) {
     log.error(err.stack || err);
     if (err.details) {
@@ -36,40 +36,44 @@ const doneHandler = (done) => (err, stats) => {
   }
 
   if (stats.hasErrors() || stats.hasWarnings()) {
-    // eslint-disable-next-line no-console
     console.log(stats.toString("minimal"));
   }
 
   log(`Build done @ ${new Date().toLocaleTimeString()}`);
-
-  if (done) {
-    done();
-  }
 };
 
 const prodBuild = (conf) =>
-  new Promise((resolve) => {
-    webpack(
-      conf,
-      // Resolve promise when done. Because we pass a callback, webpack closes itself
-      doneHandler(resolve)
-    );
+  new Promise((resolve, reject) => {
+    // Because we pass a callback, rspack closes the compiler when done.
+    rspack(conf, (err, stats) => {
+      if (err) {
+        reject(err);
+      } else if (stats.hasErrors()) {
+        reject(new Error(stats.toString("errors-only")));
+      } else {
+        if (stats.hasWarnings()) {
+          console.log(stats.toString("minimal"));
+        }
+        log(`Build done @ ${new Date().toLocaleTimeString()}`);
+        resolve();
+      }
+    });
   });
 
-gulp.task("webpack-watch-dynalite", () => {
+gulp.task("rspack-watch-dynalite", () => {
   // This command will run forever because we don't close compiler
-  webpack(
+  rspack(
     createDynaliteConfig({
       isProdBuild: false,
       latestBuild: true,
-    })
+    }),
   ).watch({ ignored: /build/, poll: isWsl }, doneHandler());
 });
 
-gulp.task("webpack-prod-dynalite", () =>
+gulp.task("rspack-prod-dynalite", () =>
   prodBuild(
     bothBuilds(createDynaliteConfig, {
       isProdBuild: true,
-    })
-  )
+    }),
+  ),
 );

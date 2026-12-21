@@ -1,9 +1,10 @@
-import { css, CSSResultGroup, html, TemplateResult } from "lit";
+import type { CSSResultGroup, TemplateResult } from "lit";
+import { css, html, nothing } from "lit";
 import { customElement, property, queryAll, state } from "lit/decorators";
-import { HomeAssistant, Route } from "../homeassistant-frontend/src/types";
-import { haStyle } from "../homeassistant-frontend/src/resources/styles";
-import { fireEvent } from "../homeassistant-frontend/src/common/dom/fire_event";
-import { navigate } from "../homeassistant-frontend/src/common/navigate";
+import type { HomeAssistant, Route } from "@ha/types";
+import { haStyle } from "@ha/resources/styles";
+import { fireEvent } from "@ha/common/dom/fire_event";
+import { navigate } from "@ha/common/navigate";
 import {
   AREA_GENERAL_PARAMS,
   CONF_ADVANCED,
@@ -35,16 +36,8 @@ import {
   TIME_COVER_ADVANCED_PARAMS,
   TIME_COVER_GENERAL_PARAMS,
 } from "./const";
-import {
-  Dynalite,
-  DynaliteAreaData,
-  DynaliteChannelData,
-  dynaliteCopy,
-  DynaliteDefaultTemplates,
-  DynalitePresetData,
-  enumeratedTemplates,
-  panelTabs,
-} from "./common";
+import type { Dynalite, DynaliteAreaData, DynaliteChannelData, DynalitePresetData } from "./common";
+import { dynaliteCopy, DynaliteDefaultTemplates, enumeratedTemplates, panelTabs } from "./common";
 import type { DynaliteInput } from "./dynalite-input";
 import {
   DynaliteBooleanInput,
@@ -55,9 +48,9 @@ import {
   DynaliteTextInput,
 } from "./dynalite-input-settings";
 import { DynaliteInputElement } from "./dynalite-input-element";
-import "@material/mwc-button/mwc-button";
-import "../homeassistant-frontend/src/layouts/hass-tabs-subpage";
-import "../homeassistant-frontend/src/components/ha-card";
+import "@ha/components/ha-button";
+import "@ha/layouts/hass-tabs-subpage";
+import "@ha/components/ha-card";
 import "./dynalite-action-button";
 import "./dynalite-preset-table";
 import "./dynalite-channel-table";
@@ -106,9 +99,9 @@ export class DynaliteEditArea extends DynaliteInputElement<DynaliteEditAreaInput
 
   @state() private _isNew = false;
 
-  @state() private _channels: { [key: string]: DynaliteChannelData } = {};
+  @state() private _channels: Record<string, DynaliteChannelData> = {};
 
-  @state() private _presets: { [key: string]: DynalitePresetData } = {};
+  @state() private _presets: Record<string, DynalitePresetData> = {};
 
   @queryAll("dynalite-input") _inputElements?: DynaliteInput[];
 
@@ -136,8 +129,8 @@ export class DynaliteEditArea extends DynaliteInputElement<DynaliteEditAreaInput
         CONF_TILT in areaData
           ? areaData.tilt!
           : CONF_TILT in this.dynalite.config.template!.time_cover!
-          ? this.dynalite.config.template!.time_cover.tilt!
-          : DynaliteDefaultTemplates.time_cover!.tilt!
+            ? this.dynalite.config.template!.time_cover.tilt!
+            : DynaliteDefaultTemplates.time_cover!.tilt!,
       );
       this.result = {
         dynetId: this.areaNumber || "",
@@ -153,7 +146,7 @@ export class DynaliteEditArea extends DynaliteInputElement<DynaliteEditAreaInput
         fade: areaData.fade || "",
         nodefault: areaData.nodefault || false,
         advanced: enumeratedTemplates.some(
-          ([_template, param]) => areaData[param] && !TIME_COVER_GENERAL_PARAMS.includes(param)
+          ([_template, param]) => areaData[param] && !TIME_COVER_GENERAL_PARAMS.includes(param),
         ),
         room_on: areaData.room_on || "",
         room_off: areaData.room_off || "",
@@ -168,9 +161,9 @@ export class DynaliteEditArea extends DynaliteInputElement<DynaliteEditAreaInput
     }
   }
 
-  protected render(): TemplateResult | void {
+  protected render(): TemplateResult | typeof nothing {
     if (!this.hass || !this.dynalite) {
-      return html``;
+      return nothing;
     }
     const canSave =
       this.hasElementChanged &&
@@ -178,20 +171,18 @@ export class DynaliteEditArea extends DynaliteInputElement<DynaliteEditAreaInput
       Array.from(this._inputElements).every((elem) => elem.isValid());
 
     return html`
-      <hass-tabs-subpage
-        .hass=${this.hass}
-        .narrow=${this.narrow}
-        .tabs=${panelTabs}
-        .route=${this.route}
-        >${this._isNew
-          ? html``
-          : html` <span slot="toolbar-icon">
-              <dynalite-action-button
-                @dynalite-action-button=${this._deleteArea}
-                param=${this.areaNumber}
-                label="Area"
-              ></dynalite-action-button>
-            </span>`}
+      <hass-tabs-subpage .hass=${this.hass} .tabs=${panelTabs} .route=${this.route}
+        >${
+          this._isNew
+            ? nothing
+            : html` <span slot="toolbar-icon">
+                <dynalite-action-button
+                  @dynalite-action-button=${this._deleteArea}
+                  param=${this.areaNumber}
+                  label="Area"
+                ></dynalite-action-button>
+              </span>`
+        }
         <div class="content">
           <ha-card outlined>
             <div class="card-content">
@@ -199,13 +190,15 @@ export class DynaliteEditArea extends DynaliteInputElement<DynaliteEditAreaInput
               <h2>Area Settings</h2>
               ${this.genInputElement(CONF_DYNET_ID)} ${this.genInputElement(CONF_NAME)}
               ${this.genInputElement(CONF_TEMPLATE)}
-              ${this.result.template === CONF_TIME_COVER
-                ? html`
-                    ${this.genInputElement(CONF_CLASS)} ${this.genInputElement(CONF_DURATION)}
-                    ${this.genInputElement(CONF_TILT_ENABLED)}
-                    ${this.result.tiltEnabled ? this.genInputElement(CONF_TILT) : html``}
-                  `
-                : html``}
+              ${
+                this.result.template === CONF_TIME_COVER
+                  ? html`
+                      ${this.genInputElement(CONF_CLASS)} ${this.genInputElement(CONF_DURATION)}
+                      ${this.genInputElement(CONF_TILT_ENABLED)}
+                      ${this.result.tiltEnabled ? this.genInputElement(CONF_TILT) : nothing}
+                    `
+                  : nothing
+              }
               ${this.genInputElement(CONF_FADE)} ${this.genInputElement(CONF_NODEFAULT)}
               <h2>Area Specific Presets</h2>
               <dynalite-preset-table
@@ -213,9 +206,9 @@ export class DynaliteEditArea extends DynaliteInputElement<DynaliteEditAreaInput
                 .narrow=${this.narrow}
                 .route=${this.route}
                 .presets=${this._presets || {}}
-                defaultFade=${this.result.fade !== ""
-                  ? this.result.fade
-                  : this.dynalite.config.default!.fade!}
+                default-fade=${
+                  this.result.fade !== "" ? this.result.fade : this.dynalite.config.default!.fade!
+                }
                 @dynalite-table=${this._onDynaliteTableEvent}
               ></dynalite-preset-table>
               <h2>Area Specific Channels</h2>
@@ -224,28 +217,33 @@ export class DynaliteEditArea extends DynaliteInputElement<DynaliteEditAreaInput
                 .narrow=${this.narrow}
                 .route=${this.route}
                 .channels=${this._channels || {}}
-                defaultFade=${this.result.fade !== ""
-                  ? this.result.fade
-                  : this.dynalite.config.default!.fade!}
+                default-fade=${
+                  this.result.fade !== "" ? this.result.fade : this.dynalite.config.default!.fade!
+                }
                 @dynalite-table=${this._onDynaliteTableEvent}
               ></dynalite-channel-table>
-              ${this.result.template
-                ? html`<h2>Area Specific Behavior</h2>
-                    ${this.genInputElement(CONF_ADVANCED)}
-                    ${this.result.advanced
-                      ? this.result.template === CONF_ROOM
-                        ? html`${this.genInputElement(CONF_ROOM_ON)}
-                          ${this.genInputElement(CONF_ROOM_OFF)}`
-                        : this.result.template === CONF_TIME_COVER
-                        ? html`${this.genInputElement(CONF_OPEN)}
-                          ${this.genInputElement(CONF_CLOSE)} ${this.genInputElement(CONF_STOP)}
-                          ${this.genInputElement(CONF_CHANNEL_COVER)}`
-                        : html``
-                      : html``}`
-                : html``}
+              ${
+                this.result.template
+                  ? html`<h2>Area Specific Behavior</h2>
+                      ${this.genInputElement(CONF_ADVANCED)}
+                      ${
+                        this.result.advanced
+                          ? this.result.template === CONF_ROOM
+                            ? html`${this.genInputElement(CONF_ROOM_ON)}
+                              ${this.genInputElement(CONF_ROOM_OFF)}`
+                            : this.result.template === CONF_TIME_COVER
+                              ? html`${this.genInputElement(CONF_OPEN)}
+                                ${this.genInputElement(CONF_CLOSE)}
+                                ${this.genInputElement(CONF_STOP)}
+                                ${this.genInputElement(CONF_CHANNEL_COVER)}`
+                              : nothing
+                          : nothing
+                      }`
+                  : nothing
+              }
             </div>
             <div class="card-actions">
-              <mwc-button @click=${this._save} ?disabled=${!canSave}> Save </mwc-button>
+              <ha-button @click=${this._save} .disabled=${!canSave}>Save</ha-button>
             </div>
           </ha-card>
         </div>
@@ -263,7 +261,7 @@ export class DynaliteEditArea extends DynaliteInputElement<DynaliteEditAreaInput
     // Start from the stored area without the settings this page edits, so
     // settings it doesn't know about (from a newer integration) are kept.
     const res: DynaliteAreaData = dynaliteCopy(
-      this.dynalite.config.area![this.result.dynetId] || {}
+      this.dynalite.config.area![this.result.dynetId] || {},
     );
     EDITED_AREA_PARAMS.forEach((param) => delete res[param]);
     res.channel = dynaliteCopy(this._channels);

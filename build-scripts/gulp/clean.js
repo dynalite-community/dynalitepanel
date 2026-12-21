@@ -1,6 +1,5 @@
-/* eslint @typescript-eslint/no-var-requires: "off" */
-const del = require("del");
-const gulp = require("gulp");
-const paths = require("../paths");
+import { deleteSync } from "del";
+import gulp from "gulp";
+import paths from "../paths.cjs";
 
-gulp.task("clean-dynalite", () => del([paths.dynalite_output_root, paths.build_dir]));
+gulp.task("clean-dynalite", async () => deleteSync([paths.dynalite_output_root]));
