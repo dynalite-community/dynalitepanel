@@ -36,6 +36,14 @@ script/build
 python -m build
 ```
 
+The Python checks need a build first, for the generated `constants.py`:
+
+```sh
+pip install ruff mypy
+ruff check src dynalite_panel && ruff format --check src dynalite_panel
+mypy dynalite_panel
+```
+
 To try a build, install the wheel into Home Assistant's Python environment
 (or point the integration's `manifest.json` requirement at it) and restart
 Home Assistant. `script/develop` rebuilds on every change instead, for use
