@@ -100,8 +100,9 @@ export class DynaliteTable extends LitElement {
 
   private _handleRowClicked(ev) {
     const dynetId = ev.detail.id;
-    const value: DynaliteRowData = this.data[dynetId];
-    value.dynetId = dynetId;
+    // Edit a copy: the dialog changes the row as you type, and Cancel must
+    // leave the stored row (which has no dynetId key) as it was.
+    const value: DynaliteRowData = { ...this.data[dynetId], dynetId };
     showDynaliteEditDialog(this, {
       hass: this.hass,
       name: this.settings.name,
