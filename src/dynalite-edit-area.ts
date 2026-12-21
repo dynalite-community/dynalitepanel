@@ -291,8 +291,9 @@ export class DynaliteEditArea extends DynaliteInputElement<DynaliteEditAreaInput
       if (this.result[param]) res[param] = this.result[param];
     });
     if (this.result.template === CONF_LIGHT && this.result.preset_select) res.preset_select = true;
-    if (this.result.template === CONF_LIGHT && !this.result.preset_scenes)
+    if (this.result.template === CONF_LIGHT && !this.result.preset_scenes) {
       res.preset_scenes = false;
+    }
     if (this.result.template) {
       if (ROOM_TEMPLATES.includes(this.result.template) && this.result.advanced) {
         ROOM_PARAMS.forEach((param) => {
