@@ -17,10 +17,10 @@ bootstrap: ## Bootstrap the repository
 build: ## Build the repository
 	script/build;
 
-update: ## Pull main from ziv1234/dynalitepanel
+update: ## Pull main from dynalite-community/dynalitepanel
 	git pull upstream main;
 
-update-submodule: ## Udpate submodules
+update-submodule: ## Update submodules
 	rm -R homeassistant-frontend;
 	git submodule update --init --recursive --remote;
 	script/bootstrap
