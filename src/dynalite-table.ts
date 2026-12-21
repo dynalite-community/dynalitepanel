@@ -48,7 +48,7 @@ export class DynaliteTable extends LitElement {
           field === CONF_DYNET_ID
             ? num
             : field in rowData && data.suffixVal === "%"
-            ? rowData[field] * 100 + "%"
+            ? Math.round(Number(rowData[field]) * 100) + "%"
             : rowData[field];
         temp[field] = data.transformVal(value);
       });
