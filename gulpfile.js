@@ -1,3 +1,1 @@
-var requireDir = require("require-dir");
-
-requireDir("./build-scripts/gulp/");
+import "./build-scripts/gulp/index.mjs";

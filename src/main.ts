@@ -1,9 +1,13 @@
-import { html, TemplateResult, LitElement } from "lit";
+import { ContextProvider } from "@lit/context";
+import type { PropertyValues, TemplateResult, nothing } from "lit";
+import { html } from "lit";
 import { customElement, property, state } from "lit/decorators";
-import { makeDialogManager } from "../homeassistant-frontend/src/dialogs/make-dialog-manager";
-import { HomeAssistant, Route } from "../homeassistant-frontend/src/types";
-import { ProvideHassLitMixin } from "../homeassistant-frontend/src/mixins/provide-hass-lit-mixin";
-import { showAlertDialog } from "../homeassistant-frontend/src/dialogs/generic/show-dialog-box";
+import { narrowViewportContext } from "@ha/data/context";
+import { makeDialogManager } from "@ha/dialogs/make-dialog-manager";
+import { showAlertDialog } from "@ha/dialogs/generic/show-dialog-box";
+import { contextMixin } from "@ha/state/context-mixin";
+import { HassBaseEl } from "@ha/state/hass-base-mixin";
+import type { HomeAssistant, Route } from "@ha/types";
 import {
   CONF_ACTIVE_OFF,
   EVENT_CONFIG_CHANGED,
@@ -11,21 +15,17 @@ import {
   WS_GET_CONFIG,
   WS_SAVE_CONFIG,
 } from "./const";
-import {
-  capitalizeFirst,
-  Dynalite,
-  DynaliteConfigData,
-  DynaliteConfigResponse,
-  DynaliteDefaultTemplates,
-} from "./common";
+import type { Dynalite, DynaliteConfigData, DynaliteConfigResponse } from "./common";
+import { capitalizeFirst, DynaliteDefaultTemplates } from "./common";
 import "./dynalite-router";
-import "../homeassistant-frontend/src/resources/ha-style";
+import "@ha/layouts/hass-loading-screen";
+import "@ha/resources/append-ha-style";
 
 @customElement("dynalite-panel")
-class DynalitePanel extends ProvideHassLitMixin(LitElement) {
+class DynalitePanel extends contextMixin(HassBaseEl) {
   @property({ attribute: false }) public hass!: HomeAssistant;
 
-  @property({ attribute: false }) public narrow!: boolean;
+  @property({ attribute: false }) public narrow = false;
 
   @property({ attribute: false }) public route!: Route;
 
@@ -33,10 +33,22 @@ class DynalitePanel extends ProvideHassLitMixin(LitElement) {
 
   @state() private _activeEntry?: string;
 
+  // Home Assistant's components read the viewport, translations and more from Lit contexts,
+  // which don't cross into this panel's iframe, so the panel provides them itself
+  // (contextMixin for those derived from hass).
+  private _narrowViewportProvider = new ContextProvider(this, {
+    context: narrowViewportContext,
+    initialValue: this.narrow,
+  });
+
   public connectedCallback() {
     super.connectedCallback();
     this.addEventListener(EVENT_CONFIG_CHANGED, this._updateDynalite);
-    makeDialogManager(this, this.shadowRoot!);
+  }
+
+  protected firstUpdated(changedProps: PropertyValues<this>) {
+    super.firstUpdated(changedProps);
+    makeDialogManager(this);
   }
 
   public disconnectedCallback() {
@@ -46,8 +58,20 @@ class DynalitePanel extends ProvideHassLitMixin(LitElement) {
 
   private _loadingConfig = false;
 
-  protected willUpdate(_changedProperties: Map<string | number | symbol, unknown>): void {
-    super.willUpdate(_changedProperties);
+  protected willUpdate(changedProps: PropertyValues<this>): void {
+    super.willUpdate(changedProps);
+    if (changedProps.has("narrow")) {
+      this._narrowViewportProvider.setValue(this.narrow);
+    }
+    if (changedProps.has("hass") && this.hass) {
+      if (!changedProps.get("hass")) {
+        // connects the contexts provided by contextMixin
+        this.hassConnected();
+      }
+      this._updateHass(this.hass);
+      // dialogs opened from the panel only get hass updates through this
+      this.hassChanged(this.hass, changedProps.get("hass"));
+    }
     // hass changes with every state change in Home Assistant, so only ask
     // for the config once, not again on each update while the reply is
     // on its way. A failed request is retried on the next update.
@@ -59,9 +83,9 @@ class DynalitePanel extends ProvideHassLitMixin(LitElement) {
     }
   }
 
-  protected render(): TemplateResult | void {
+  protected render(): TemplateResult | typeof nothing {
     if (!this.hass || !this.dynalite) {
-      return html``;
+      return html`<hass-loading-screen></hass-loading-screen>`;
     }
     return html`
       <dynalite-router
@@ -96,8 +120,8 @@ class DynalitePanel extends ProvideHassLitMixin(LitElement) {
   }
 
   private _processDynaliteConfig(
-    completeConfig: { [key: string]: DynaliteConfigData },
-    entry_id: string
+    completeConfig: Record<string, DynaliteConfigData>,
+    entry_id: string,
   ): DynaliteConfigData {
     const curConfig = completeConfig[entry_id];
     if (!curConfig.area) curConfig.area = {};
@@ -111,8 +135,9 @@ class DynalitePanel extends ProvideHassLitMixin(LitElement) {
       if (!curConfig.template![template]) curConfig.template![template] = {};
     });
     TIME_COVER_GENERAL_PARAMS.forEach((param) => {
-      if (!(param in curConfig.template!.time_cover!))
+      if (!(param in curConfig.template!.time_cover!)) {
         curConfig.template!.time_cover![param] = DynaliteDefaultTemplates.time_cover![param];
+      }
     });
     return curConfig;
   }
@@ -122,7 +147,7 @@ class DynalitePanel extends ProvideHassLitMixin(LitElement) {
     this._activeEntry = this.dynalite.entry_id;
     this.dynalite.config = this._processDynaliteConfig(
       this.dynalite.completeConfig,
-      this._activeEntry
+      this._activeEntry,
     );
     if (shouldSave) {
       let error: string | undefined;
@@ -133,8 +158,8 @@ class DynalitePanel extends ProvideHassLitMixin(LitElement) {
           config: this.dynalite.config,
         });
         if (resp?.error) error = "the Dynalite gateway no longer exists";
-      } catch (err: any) {
-        error = err?.message || String(err);
+      } catch (err: unknown) {
+        error = (err as { message?: string })?.message || String(err);
       }
       if (error) {
         showAlertDialog(this, {

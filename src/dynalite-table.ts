@@ -1,25 +1,24 @@
 import { mdiPlus } from "@mdi/js";
-import { css, CSSResultGroup, html, LitElement, TemplateResult } from "lit";
+import type { CSSResultGroup, TemplateResult } from "lit";
+import { css, html, LitElement, nothing } from "lit";
 import { customElement, property, state } from "lit/decorators";
 import type {
   DataTableColumnContainer,
   DataTableRowData,
-} from "../homeassistant-frontend/src/components/data-table/ha-data-table";
-import { HomeAssistant, Route } from "../homeassistant-frontend/src/types";
-import { haStyle } from "../homeassistant-frontend/src/resources/styles";
+} from "@ha/components/data-table/ha-data-table";
+import type { HomeAssistant, Route } from "@ha/types";
+import { haStyle } from "@ha/resources/styles";
 import { CONF_DYNET_ID } from "./const";
-import {
-  showDynaliteEditDialog,
-  DynaliteEditDialogParams,
-  DynaliteRowData,
-} from "./show-dialog-dynalite-edit";
+import type { DynaliteEditDialogParams, DynaliteRowData } from "./show-dialog-dynalite-edit";
+import { showDynaliteEditDialog } from "./show-dialog-dynalite-edit";
 import type { DynaliteInputSettings } from "./dynalite-input-settings";
-import "../homeassistant-frontend/src/components/data-table/ha-data-table";
-import "../homeassistant-frontend/src/components/ha-fab";
+import "@ha/components/data-table/ha-data-table";
+import "@ha/components/ha-button";
+import "@ha/components/ha-svg-icon";
 
 export interface DynaliteTableSettings {
   name: string;
-  inputs: { [key: string]: DynaliteInputSettings };
+  inputs: Record<string, DynaliteInputSettings>;
 }
 
 @customElement("dynalite-table")
@@ -32,9 +31,9 @@ export class DynaliteTable extends LitElement {
 
   @property({ attribute: false }) public settings!: DynaliteTableSettings;
 
-  @property({ attribute: false }) public data!: { [key: string]: DynaliteRowData };
+  @property({ attribute: false }) public data!: Record<string, DynaliteRowData>;
 
-  @property({ attribute: false }) public helpers?: { [key: string]: string };
+  @property({ attribute: false }) public helpers?: Record<string, string>;
 
   @state() private _processedData: DataTableRowData[] = [];
 
@@ -48,8 +47,8 @@ export class DynaliteTable extends LitElement {
           field === CONF_DYNET_ID
             ? num
             : field in rowData && data.suffixVal === "%"
-            ? Math.round(Number(rowData[field]) * 100) + "%"
-            : rowData[field];
+              ? Math.round(Number(rowData[field]) * 100) + "%"
+              : rowData[field];
         temp[field] = data.transformVal(value);
       });
       return temp;
@@ -57,9 +56,11 @@ export class DynaliteTable extends LitElement {
     // XXX move to memoizeOne
     this._columns = {};
     Object.entries(this.settings.inputs).forEach(([field, input]) => {
+      // Columns share the width in proportion to their percentage widths
+      const width = this.narrow ? input.narrowWidthVal : input.widthVal;
       this._columns[field] = {
         title: input.headingVal!,
-        width: this.narrow ? input.narrowWidthVal : input.widthVal,
+        flex: width ? parseFloat(width) / 15 : 1,
         hidden: this.narrow && !input.narrowWidthVal,
         sortable: true,
         filterable: false,
@@ -67,16 +68,14 @@ export class DynaliteTable extends LitElement {
     });
   }
 
-  protected render(): TemplateResult | void {
+  protected render(): TemplateResult | typeof nothing {
     if (!this.hass) {
-      return html``;
+      return nothing;
     }
     return html`
       <div class="dynalite-table">
         <ha-data-table
-          .hass=${this.hass}
           .narrow=${this.narrow}
-          .route=${this.route}
           .columns=${this._columns}
           .data=${this._processedData}
           clickable
@@ -85,15 +84,10 @@ export class DynaliteTable extends LitElement {
           @row-click=${this._handleRowClicked}
         >
         </ha-data-table>
-        <ha-fab
-          slot="fab"
-          class="dynalite-fab"
-          label="Add ${this.settings.name}"
-          extended
-          @click=${this._addRow}
-        >
-          <ha-svg-icon slot="icon" .path=${mdiPlus}></ha-svg-icon>
-        </ha-fab>
+        <ha-button class="dynalite-fab" @click=${this._addRow}>
+          <ha-svg-icon slot="start" .path=${mdiPlus}></ha-svg-icon>
+          Add ${this.settings.name}
+        </ha-button>
       </div>
     `;
   }

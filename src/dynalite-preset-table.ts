@@ -1,8 +1,9 @@
-import { html, LitElement, TemplateResult } from "lit";
+import type { TemplateResult } from "lit";
+import { html, LitElement, nothing } from "lit";
 import { customElement, property } from "lit/decorators";
-import type { HomeAssistant, Route } from "../homeassistant-frontend/src/types";
+import type { HomeAssistant, Route } from "@ha/types";
 import { CONF_DYNET_ID, CONF_FADE, CONF_LEVEL, CONF_NAME, CONF_PRESET } from "./const";
-import { DynalitePresetData } from "./common";
+import type { DynalitePresetData } from "./common";
 import {
   DynaliteFadeInput,
   DynaliteIdInput,
@@ -20,13 +21,13 @@ export class DynalitePresetTable extends LitElement {
 
   @property({ attribute: false }) public narrow = false;
 
-  @property({ attribute: false }) public presets!: { [key: string]: DynalitePresetData };
+  @property({ attribute: false }) public presets!: Record<string, DynalitePresetData>;
 
-  @property({ type: String }) public defaultFade!: string;
+  @property({ attribute: "default-fade" }) public defaultFade!: string;
 
-  protected render(): TemplateResult | void {
+  protected render(): TemplateResult | typeof nothing {
     if (!this.hass) {
-      return html``;
+      return nothing;
     }
     const settings: DynaliteTableSettings = {
       name: "Preset",

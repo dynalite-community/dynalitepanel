@@ -1,16 +1,54 @@
 // Tasks to compress
-/* eslint @typescript-eslint/no-var-requires: "off" */
 
-const gulp = require("gulp");
-const zopfli = require("gulp-zopfli-green");
-const path = require("path");
-const paths = require("../paths");
+import { constants } from "node:zlib";
+import gulp from "gulp";
+import brotli from "../../homeassistant-frontend/build-scripts/brotli.mjs";
+import zopfli from "../../homeassistant-frontend/build-scripts/zopfli.mjs";
+import paths from "../paths.cjs";
 
+const filesGlob = "*.{js,json,css,svg,xml}";
+const brotliOptions = {
+  skipLarger: true,
+  params: {
+    [constants.BROTLI_PARAM_QUALITY]: constants.BROTLI_MAX_QUALITY,
+  },
+};
 const zopfliOptions = { threshold: 150 };
 
-gulp.task("compress-dynalite", () =>
+const compressModern = (rootDir, modernDir, compress) =>
   gulp
-    .src(path.resolve(paths.dynalite_output_root, "**/*.js"))
-    .pipe(zopfli(zopfliOptions))
-    .pipe(gulp.dest(paths.dynalite_output_root))
+    .src([`${modernDir}/**/${filesGlob}`, `${rootDir}/sw-modern.js`], {
+      base: rootDir,
+      allowEmpty: true,
+    })
+    .pipe(compress === "zopfli" ? zopfli(zopfliOptions) : brotli(brotliOptions))
+    .pipe(gulp.dest(rootDir));
+
+const compressOther = (rootDir, modernDir, compress) =>
+  gulp
+    .src(
+      [
+        `${rootDir}/**/${filesGlob}`,
+        `!${modernDir}/**/${filesGlob}`,
+        `!${rootDir}/{sw-modern,service_worker}.js`,
+        `${rootDir}/{authorize,onboarding}.html`,
+      ],
+      { base: rootDir, allowEmpty: true },
+    )
+    .pipe(compress === "zopfli" ? zopfli(zopfliOptions) : brotli(brotliOptions))
+    .pipe(gulp.dest(rootDir));
+
+const compressDynaliteModernBrotli = () => compressModern(paths.dynalite_output_root, paths.dynalite_output_latest, "brotli");
+const compressDynaliteModernZopfli = () => compressModern(paths.dynalite_output_root, paths.dynalite_output_latest, "zopfli");
+const compressDynaliteOtherBrotli = () => compressOther(paths.dynalite_output_root, paths.dynalite_output_latest, "brotli");
+const compressDynaliteOtherZopfli = () => compressOther(paths.dynalite_output_root, paths.dynalite_output_latest, "zopfli");
+
+gulp.task(
+  "compress-dynalite",
+  gulp.parallel(
+    compressDynaliteModernBrotli,
+    compressDynaliteModernZopfli,
+    compressDynaliteOtherBrotli,
+    compressDynaliteOtherZopfli
+  )
 );

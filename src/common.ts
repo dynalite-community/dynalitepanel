@@ -21,8 +21,8 @@ export interface DynaliteAreaData {
   duration?: string;
   tilt?: string;
   nodefault?: boolean;
-  channel?: { [key: string]: DynaliteChannelData };
-  preset?: { [key: string]: DynalitePresetData };
+  channel?: Record<string, DynaliteChannelData>;
+  preset?: Record<string, DynalitePresetData>;
   room_on?: string;
   room_off?: string;
   open?: string;
@@ -75,10 +75,8 @@ export interface DynaliteConfigData {
   autodiscover?: boolean;
   default?: { fade?: string };
   active?: string;
-  area?: {
-    [key: string]: DynaliteAreaData;
-  };
-  preset?: { [key: string]: DynalitePresetData };
+  area?: Record<string, DynaliteAreaData>;
+  preset?: Record<string, DynalitePresetData>;
   template?: DynaliteTemplateData;
 }
 
@@ -92,12 +90,12 @@ export interface Dynalite {
   config: DynaliteConfigData;
   default: DynaliteDefaultData;
   classSelection: string[][];
-  completeConfig: { [key: string]: DynaliteConfigData };
+  completeConfig: Record<string, DynaliteConfigData>;
   entry_id: string;
 }
 
 export interface DynaliteConfigResponse {
-  config: { [key: string]: DynaliteConfigData };
+  config: Record<string, DynaliteConfigData>;
   default: DynaliteDefaultData;
 }
 

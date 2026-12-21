@@ -1,6 +1,7 @@
-import { html, LitElement, TemplateResult } from "lit";
+import type { TemplateResult } from "lit";
+import { html, LitElement } from "lit";
 import { ifDefined } from "lit/directives/if-defined";
-import { DynaliteInputSettings } from "./dynalite-input-settings";
+import type { DynaliteInputSettings } from "./dynalite-input-settings";
 import "./dynalite-input";
 
 export abstract class DynaliteInputElement<T> extends LitElement {
@@ -22,12 +23,17 @@ export abstract class DynaliteInputElement<T> extends LitElement {
       <dynalite-input
         .settings=${this.settings[param]}
         @dynalite-input=${this.handleDynaliteInputChange}
+        @dynalite-validity=${this.handleDynaliteValidity}
         .value=${this.result[param]}
         helper=${ifDefined(this.helpers?.[param])}
         ?disabled=${this.disabled?.includes(param)}
         .excluded=${this.excluded?.[param]}
       ></dynalite-input>
     `;
+  }
+
+  protected handleDynaliteValidity() {
+    this.requestUpdate();
   }
 
   protected handleDynaliteInputChange(ev) {

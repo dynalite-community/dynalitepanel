@@ -1,10 +1,8 @@
-import { PropertyValues } from "lit";
+import type { PropertyValues } from "lit";
 import { customElement, property } from "lit/decorators";
-import {
-  HassRouterPage,
-  RouterOptions,
-} from "../homeassistant-frontend/src/layouts/hass-router-page";
-import type { HomeAssistant, Route } from "../homeassistant-frontend/src/types";
+import type { RouterOptions } from "@ha/layouts/hass-router-page";
+import { HassRouterPage } from "@ha/layouts/hass-router-page";
+import type { HomeAssistant, Route } from "@ha/types";
 import type { Dynalite } from "./common";
 import { ROUTE_AREAS, ROUTE_EDIT, ROUTE_GLOBAL_SETTINGS } from "./const";
 
