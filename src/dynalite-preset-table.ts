@@ -45,7 +45,6 @@ export class DynalitePresetTable extends LitElement {
         .data=${this.presets}
         .helpers=${helpers}
         @dynalite-table=${this._redispatchEvent}
-        }
       >
       </dynalite-table>
     `;

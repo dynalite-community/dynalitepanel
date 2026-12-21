@@ -48,15 +48,14 @@ export class DynaliteEditDialog extends DynaliteInputElement<DynaliteRowData> {
       this.hasElementChanged &&
       this._inputElements?.length &&
       Array.from(this._inputElements).every((elem) => elem.isValid());
+    const title = this._isNew
+      ? `New ${this._params.name}`
+      : `Edit ${this._params.name} ${this._params.value.dynetId}`;
     return html`
-      <ha-dialog open .heading=${"abcde"} @closed=${this._close}>
+      <ha-dialog open .heading=${title} @closed=${this._close}>
         <div slot="heading">
           <ha-header-bar>
-            <span slot="title">
-              ${this._isNew
-                ? `New ${this._params.name}`
-                : `Edit ${this._params.name} ` + this._params.value.dynetId}
-            </span>
+            <span slot="title"> ${title} </span>
             ${this._params.onDelete
               ? html`<span slot="actionItems">
                   <dynalite-action-button

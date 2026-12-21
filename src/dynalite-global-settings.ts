@@ -155,7 +155,6 @@ export class DynaliteGlobalSettings extends DynaliteInputElement<DynaliteGlobalS
         .narrow=${this.narrow}
         .tabs=${panelTabs}
         .route=${this.route}
-        clickable
       >
         <div class="content">
           <ha-card outlined>
@@ -173,12 +172,10 @@ export class DynaliteGlobalSettings extends DynaliteInputElement<DynaliteGlobalS
               ${this.genInputElement(CONF_TILT_ENABLED)}
               ${this.result.tiltEnabled ? this.genInputElement(CONF_TILT) : html``}
               ${showAdvanced
-                ? html`
-                  <h1>Advanced Settings</h1>
-                  ${this.result.overridePresets ? html` <h2>Default Presets</h2>` : html``}
-                  ${this.genInputElement(CONF_OVERRIDE_PRESETS)}
-                  ${
-                    this.result.overridePresets
+                ? html` <h1>Advanced Settings</h1>
+                    ${this.result.overridePresets ? html` <h2>Default Presets</h2>` : html``}
+                    ${this.genInputElement(CONF_OVERRIDE_PRESETS)}
+                    ${this.result.overridePresets
                       ? html`<dynalite-preset-table
                           .hass=${this.hass}
                           .narrow=${this.narrow}
@@ -187,18 +184,13 @@ export class DynaliteGlobalSettings extends DynaliteInputElement<DynaliteGlobalS
                           defaultFade=${ifDefined(this.dynalite.config.default?.fade)}
                           @dynalite-table=${this._onDynaliteTableEvent}
                         ></dynalite-preset-table>`
-                      : html``
-                  }
-                  </dynalite-preset-table>
-                  ${
-                    this.result.overrideTemplates
+                      : html``}
+                    ${this.result.overrideTemplates
                       ? html` <h2>Area Behavior Default Settings</h2>
                           <p>Advanced only - recommended to leave empty</p>`
-                      : html``
-                  }
-                  ${this.genInputElement(CONF_OVERRIDE_TEMPLATES)}
-                  ${
-                    this.result.overrideTemplates
+                      : html``}
+                    ${this.genInputElement(CONF_OVERRIDE_TEMPLATES)}
+                    ${this.result.overrideTemplates
                       ? html`
                           <b>${TEMPLATE_ROOM}</b>
                           ${this.genInputElement(CONF_ROOM_ON)}
@@ -208,8 +200,7 @@ export class DynaliteGlobalSettings extends DynaliteInputElement<DynaliteGlobalS
                           ${this.genInputElement(CONF_STOP)}
                           ${this.genInputElement(CONF_CHANNEL_COVER)}
                         `
-                      : html``
-                  }`
+                      : html``}`
                 : html``}
             </div>
             <div class="card-actions">
@@ -330,7 +321,7 @@ export class DynaliteGlobalSettings extends DynaliteInputElement<DynaliteGlobalS
     close: DynaliteIdInput(CONF_CLOSE, CONF_PRESET)
       .heading("Close")
       .desc("Preset to close a blind"),
-    stop: DynaliteIdInput(CONF_STOP, CONF_PRESET).heading("Open").desc("Preset to open a blind"),
+    stop: DynaliteIdInput(CONF_STOP, CONF_PRESET).heading("Stop").desc("Preset to stop a blind"),
     channel_cover: DynaliteIdInput(CONF_CHANNEL_COVER, CONF_CHANNEL)
       .heading("Controlling channel")
       .desc("Channel number to control a blind"),
