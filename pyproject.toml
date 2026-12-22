@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name            = "dynalite-panel"
-version         = "0.0.5"
+version         = "0.0.6"
 license         = "Apache-2.0"
 license-files   = ["LICENSE"]
 description     = "Dynalite panel for Home Assistant"
