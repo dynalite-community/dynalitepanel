@@ -54,8 +54,11 @@ export class DynaliteEditPanel extends DynaliteInputElement<DynaliteEditPanelInp
   protected willUpdate(changedProperties: PropertyValues): void {
     super.willUpdate(changedProperties);
     if (!this.dynalite) return;
-    // re-initialize when navigating to another panel (e.g. after saving a new one)
-    if (changedProperties.has("boxNumber")) this._hasInitialized = false;
+    // re-initialize when navigating to another panel (e.g. after saving a new one) or when the
+    // configuration is replaced (a rejected save was undone)
+    if (changedProperties.has("boxNumber") || changedProperties.has("dynalite")) {
+      this._hasInitialized = false;
+    }
     if (!this._hasInitialized) {
       const panels = dynaliteGetPanels(this.dynalite.config);
       this._isNew = !(this.boxNumber && this.boxNumber in panels);

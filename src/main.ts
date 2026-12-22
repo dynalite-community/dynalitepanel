@@ -18,7 +18,7 @@ import {
   WS_SAVE_CONFIG,
 } from "./const";
 import type { Dynalite, DynaliteConfigData, DynaliteConfigResponse } from "./common";
-import { capitalizeFirst, DynaliteDefaultTemplates } from "./common";
+import { capitalizeFirst, dynaliteCopy, DynaliteDefaultTemplates } from "./common";
 import "./dynalite-router";
 import "@ha/layouts/hass-loading-screen";
 import "@ha/resources/append-ha-style";
@@ -61,6 +61,9 @@ class DynalitePanel extends contextMixin(HassBaseEl) {
   }
 
   private _loadingConfig = false;
+
+  // The configuration Home Assistant last accepted for each gateway, to undo a rejected save
+  private _savedConfig: Record<string, DynaliteConfigData> = {};
 
   protected willUpdate(changedProps: PropertyValues<this>): void {
     super.willUpdate(changedProps);
@@ -136,6 +139,7 @@ class DynalitePanel extends contextMixin(HassBaseEl) {
     });
     if (resp) {
       const completeConfig = resp.config;
+      this._savedConfig = dynaliteCopy(completeConfig);
       if (!this._activeEntry) {
         this._activeEntry = Object.keys(completeConfig)[0];
       }
@@ -183,24 +187,37 @@ class DynalitePanel extends contextMixin(HassBaseEl) {
       this._activeEntry,
     );
     if (shouldSave) {
+      const entryId = this._activeEntry;
+      const config = dynaliteCopy(this.dynalite.config);
       let error: string | undefined;
       try {
         const resp: { error?: boolean } | null = await this.hass.connection.sendMessagePromise({
           type: WS_SAVE_CONFIG,
-          entry_id: this._activeEntry,
-          config: this.dynalite.config,
+          entry_id: entryId,
+          config,
         });
         if (resp?.error) error = "the Dynalite gateway no longer exists";
       } catch (err: unknown) {
         error = (err as { message?: string })?.message || String(err);
       }
-      if (error) {
-        showAlertDialog(this, {
-          title: "Changes not saved",
-          text: `Home Assistant rejected the changes: ${error}. Reload the page to see the saved configuration.`,
-          warning: true,
-        });
+      if (!error) {
+        this._savedConfig[entryId] = config;
+        return;
       }
+      // The pages change the configuration before saving it, so undo the rejected change,
+      // or every later save would send it again and be rejected too
+      this.dynalite.completeConfig[entryId] = dynaliteCopy(this._savedConfig[entryId]);
+      if (this.dynalite.entry_id === entryId) {
+        this.dynalite = {
+          ...this.dynalite,
+          config: this._processDynaliteConfig(this.dynalite.completeConfig, entryId),
+        };
+      }
+      showAlertDialog(this, {
+        title: "Changes not saved",
+        text: `Home Assistant rejected the changes: ${error}. They were undone.`,
+        warning: true,
+      });
     }
   }
 }

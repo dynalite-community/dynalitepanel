@@ -105,9 +105,11 @@ export class DynaliteEditArea extends DynaliteInputElement<DynaliteEditAreaInput
 
   @queryAll("dynalite-input") _inputElements?: DynaliteInput[];
 
-  protected willUpdate(_changedProperties: Map<string | number | symbol, unknown>): void {
-    super.willUpdate(_changedProperties);
+  protected willUpdate(changedProperties: Map<string | number | symbol, unknown>): void {
+    super.willUpdate(changedProperties);
     if (!this.dynalite) return;
+    // re-initialize when the configuration is replaced (a rejected save was undone)
+    if (changedProperties.has("dynalite")) this._hasInitialized = false;
     if (!this._hasInitialized) {
       this.helpers = { fade: `Default: ${this.dynalite.config.default?.fade}` };
       enumeratedTemplates.forEach(([template, param]) => {
