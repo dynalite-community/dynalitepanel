@@ -4,7 +4,13 @@ import type { RouterOptions } from "@ha/layouts/hass-router-page";
 import { HassRouterPage } from "@ha/layouts/hass-router-page";
 import type { HomeAssistant, Route } from "@ha/types";
 import type { Dynalite } from "./common";
-import { ROUTE_AREAS, ROUTE_EDIT, ROUTE_GLOBAL_SETTINGS } from "./const";
+import {
+  ROUTE_AREAS,
+  ROUTE_EDIT,
+  ROUTE_EDIT_PANEL,
+  ROUTE_GLOBAL_SETTINGS,
+  ROUTE_PANELS,
+} from "./const";
 
 @customElement("dynalite-router")
 class DynaliteRouter extends HassRouterPage {
@@ -31,6 +37,14 @@ class DynaliteRouter extends HassRouterPage {
         tag: "dynalite-edit-area",
         load: () => import("./dynalite-edit-area"),
       },
+      [ROUTE_PANELS]: {
+        tag: "dynalite-panels",
+        load: () => import("./dynalite-panels"),
+      },
+      [ROUTE_EDIT_PANEL]: {
+        tag: "dynalite-edit-panel",
+        load: () => import("./dynalite-edit-panel"),
+      },
     },
   };
 
@@ -42,6 +56,7 @@ class DynaliteRouter extends HassRouterPage {
     if ((!changedProps || changedProps.has("route")) && this._currentPage !== "dashboard") {
       const areaNumber = decodeURIComponent(this.routeTail.path.substring(1));
       el.areaNumber = areaNumber === "new" ? null : areaNumber;
+      if (this._currentPage === ROUTE_EDIT_PANEL) el.boxNumber = el.areaNumber;
     }
   }
 }
