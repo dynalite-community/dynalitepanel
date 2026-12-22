@@ -171,7 +171,7 @@ export class DynaliteEditArea extends DynaliteInputElement<DynaliteEditAreaInput
       Array.from(this._inputElements).every((elem) => elem.isValid());
 
     return html`
-      <hass-tabs-subpage .hass=${this.hass} .tabs=${panelTabs} .route=${this.route}
+      <hass-tabs-subpage .hass=${this.hass} .tabs=${panelTabs(this.dynalite)} .route=${this.route}
         >${
           this._isNew
             ? nothing

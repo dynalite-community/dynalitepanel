@@ -100,6 +100,8 @@ export interface DynaliteDefaultData {
   DEFAULT_NAME: string;
   DEVICE_CLASSES: string[];
   DEFAULT_PORT: string;
+  // set by integrations that support panel temperature sensors
+  TEMPERATURE?: boolean;
 }
 
 export interface Dynalite {
@@ -134,7 +136,7 @@ export function dynaliteRoute(route: string) {
   return `${BASE_URL}/${route}`;
 }
 
-export const panelTabs = [
+const allPanelTabs = [
   {
     path: dynaliteRoute(ROUTE_AREAS),
     name: "Dynalite Areas",
@@ -157,6 +159,13 @@ export const panelTabs = [
     core: true,
   },
 ];
+
+// The Panels tab only shows when the integration supports panel temperature sensors
+export function panelTabs(dynalite: Dynalite) {
+  return dynalite.default.TEMPERATURE
+    ? allPanelTabs
+    : allPanelTabs.filter((tab) => tab.path !== dynaliteRoute(ROUTE_PANELS));
+}
 
 export function dynaliteCopy<T>(src: T): T {
   return JSON.parse(JSON.stringify(src));
