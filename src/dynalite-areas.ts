@@ -33,7 +33,12 @@ export class DynaliteAreas extends LitElement {
     }
     const data = this._calculateData();
     return html`
-      <hass-tabs-subpage .hass=${this.hass} .tabs=${panelTabs} .route=${this.route} has-fab>
+      <hass-tabs-subpage
+        .hass=${this.hass}
+        .tabs=${panelTabs(this.dynalite)}
+        .route=${this.route}
+        has-fab
+      >
         <ha-data-table
           .narrow=${this.narrow}
           .columns=${this._columns(this.narrow)}

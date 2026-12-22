@@ -111,9 +111,11 @@ export class DynaliteGlobalSettings extends DynaliteInputElement<DynaliteGlobalS
 
   @queryAll("dynalite-input") _inputElements?: DynaliteInput[];
 
-  protected willUpdate(_changedProperties: Map<string | number | symbol, unknown>): void {
-    super.willUpdate(_changedProperties);
+  protected willUpdate(changedProperties: Map<string | number | symbol, unknown>): void {
+    super.willUpdate(changedProperties);
     if (!this.dynalite) return;
+    // re-initialize when the configuration is replaced (a rejected save was undone)
+    if (changedProperties.has("dynalite")) this._hasInitialized = false;
     if (!this._hasInitialized) {
       this.settings.class.selection(this.dynalite.classSelection);
       this.result = {
@@ -181,7 +183,7 @@ export class DynaliteGlobalSettings extends DynaliteInputElement<DynaliteGlobalS
           elem.isValid() || (elem.settings.nameVal === CONF_TILT && !this.result.tiltEnabled),
       );
     return html`
-      <hass-tabs-subpage .hass=${this.hass} .tabs=${panelTabs} .route=${this.route}>
+      <hass-tabs-subpage .hass=${this.hass} .tabs=${panelTabs(this.dynalite)} .route=${this.route}>
         <div class="content">
           <ha-card outlined>
             <div class="card-content">
@@ -238,9 +240,16 @@ export class DynaliteGlobalSettings extends DynaliteInputElement<DynaliteGlobalS
                       `
                     : nothing
                 }
-                <h2>Panel Temperature Sensors</h2>
-                <p>Advanced only - recommended to leave empty</p>
-                ${this.genInputElement(CONF_DEVICE_CODE)} ${this.genInputElement(CONF_STATE_TYPE)}
+                ${
+                  this.dynalite.default.TEMPERATURE
+                    ? html`
+                        <h2>Panel Temperature Sensors</h2>
+                        <p>Advanced only - recommended to leave empty</p>
+                        ${this.genInputElement(CONF_DEVICE_CODE)}
+                        ${this.genInputElement(CONF_STATE_TYPE)}
+                      `
+                    : nothing
+                }
               </ha-expansion-panel>
             </div>
             <div class="card-actions">
