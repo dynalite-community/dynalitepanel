@@ -8,7 +8,8 @@ The Dynalite configuration panel for Home Assistant: a Lit/TypeScript frontend b
 
 ## Merging
 - Open the PR and wait 24 hours. If no maintainer objects, merge. This applies to everything
-  that isn't urgent, fixes included. Only an urgent fix (something broken for users now) can
+  that isn't urgent, fixes included. A PR with at least one maintainer approval and no requested
+  changes can merge without waiting. Only an urgent fix (something broken for users now) can
   merge as soon as CI passes; say why in the PR.
 - Merge with **squash and merge**. The PR title becomes the commit message, so make it a clear
   sentence.
