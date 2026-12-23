@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name            = "dynalite-panel"
-version         = "0.0.4.post1.dev0"
+version         = "0.0.6.post1.dev0"
 license         = "Apache-2.0"
 license-files   = ["LICENSE"]
 description     = "Dynalite panel for Home Assistant"
@@ -29,3 +29,21 @@ include = ["dynalite_panel", "dynalite_panel.*"]
 python_version = "3.10"
 show_error_codes = true
 strict = true
+
+[tool.ruff]
+target-version = "py310"
+
+[tool.ruff.lint]
+select = [
+    "ANN", # annotations
+    "B",   # bugbear
+    "D",   # docstrings
+    "E",   # pycodestyle
+    "F",   # pyflakes
+    "I",   # isort
+    "UP",  # pyupgrade
+    "W",   # pycodestyle warnings
+]
+
+[tool.ruff.lint.pydocstyle]
+convention = "pep257"
