@@ -35,7 +35,8 @@ reaches users once someone bumps that pin in Home Assistant core.
    ```
 
    The Release workflow checks that the tag matches the version, builds,
-   publishes to PyPI and attaches the wheel and sdist to the release.
+   publishes to PyPI with an attestation of which workflow built the files, and
+   attaches the wheel and sdist to the release.
 
 4. **Check the upload**: `pip install dynalite-panel==0.0.5` in a clean
    environment, and look for `dynalite_panel/entrypoint-*.js` in the

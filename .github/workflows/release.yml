@@ -39,9 +39,10 @@ jobs:
       - run: uv build --python 3.13
       - run: python3 -m zipfile -l dist/*.whl | grep -q 'dynalite_panel/entrypoint-'
       - run: uvx twine check --strict dist/*
-      - run: uv publish --trusted-publishing always
+      # Also creates and uploads the attestations, which uv publish does not
+      - uses: pypa/gh-action-pypi-publish@release/v1
 
       - name: Attach the files to the GitHub release
         env:
           GH_TOKEN: ${{ github.token }}
-        run: gh release upload "${GITHUB_REF_NAME}" dist/*
+        run: gh release upload "${GITHUB_REF_NAME}" dist/*.whl dist/*.tar.gz
